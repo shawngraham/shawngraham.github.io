@@ -3,1316 +3,852 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shawn M. Graham | Digital Archaeologist</title>
+  <title>Shawn M. Graham — Digital Archaeologist</title>
   <meta property="og:title" content="Prof. Shawn M. Graham, Digital Archaeologist">
   <meta property="og:description" content="Dr. Shawn Graham is a digital archaeologist and Full Professor at Carleton University.">
-  
-  <!-- Google Fonts - Distinctive choices -->
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Syne:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+
   <style>
     :root {
-      --bone: #f5f0e8;
-      --clay: #d4c4a8;
-      --terracotta: #c4704f;
-      --rust: #a04030;
-      --earth: #3d3229;
-      --obsidian: #1a1815;
-      --digital-cyan: #00d4aa;
-      --digital-blue: #2d5a7b;
-      --glow: rgba(0, 212, 170, 0.15);
-      --text-primary: #1a1815;
-      --text-secondary: #5a534a;
-      --text-muted: #8a8279;
+      --bg: #ffffff;
+      --surface: #f6f7f9;
+      --text: #181a1f;
+      --muted: #5a616d;
+      --border: #dfe3ea;
+      --accent: #24577a;
+      --accent-hover: #173b54;
+      --sans: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
+      --serif: 'Newsreader', Georgia, serif;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    [data-theme="dark"] {
+      --bg: #121417;
+      --surface: #1a1d22;
+      --text: #e7eaef;
+      --muted: #9aa2b0;
+      --border: #2a2f38;
+      --accent: #6ea8d1;
+      --accent-hover: #9bc4e2;
     }
 
-    html {
-      scroll-behavior: smooth;
-      font-size: 17px;
-    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: smooth; }
 
     body {
-      font-family: 'Syne', sans-serif;
-      line-height: 1.7;
-      color: var(--text-primary);
-      background: var(--bone);
-      overflow-x: hidden;
+      font-family: var(--sans);
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Noise texture overlay */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-      opacity: 0.03;
-      pointer-events: none;
-      z-index: 1000;
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+    p { margin-bottom: 1rem; }
+    p:last-child { margin-bottom: 0; }
+
+    h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
     }
 
-    /* Typography */
-    h1, h2, h3, h4 {
-      font-family: 'Fraunces', serif;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.1; }
-    h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.2; }
-    h3 { font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.3; }
-
-    p { margin-bottom: 1.25rem; }
-
-    a {
-      color: var(--terracotta);
-      text-decoration: none;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-    }
-
-    a:hover {
-      color: var(--rust);
-    }
-
-    /* Layout */
-    .wrapper {
-      max-width: 1600px;
+    .topbar-inner {
+      max-width: 56rem;
       margin: 0 auto;
-      padding: 0 2rem;
-    }
-
-    /* Hero Section */
-    .hero {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4rem;
-      align-items: center;
-      padding: 6rem 0;
-      position: relative;
-    }
-
-    .hero::before {
-      content: 'DIG DEEPER';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) rotate(-90deg);
-      font-family: 'Fraunces', serif;
-      font-size: clamp(6rem, 15vw, 14rem);
-      font-weight: 700;
-      color: transparent;
-      -webkit-text-stroke: 1px var(--terracotta);
-      opacity: 0.4;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .hero-content {
-      position: relative;
-      z-index: 1;
-    }
-
-    .hero-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.75rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.15em;
-      color: var(--digital-cyan);
-      margin-bottom: 1.5rem;
-      animation: fadeSlideUp 0.8s ease forwards;
-    }
-
-    .hero-label::before {
-      content: '';
-      width: 3rem;
-      height: 2px;
-      background: var(--digital-cyan);
-    }
-
-    .hero h1 {
-      color: var(--obsidian);
-      margin-bottom: 1.5rem;
-      animation: fadeSlideUp 0.8s 0.1s ease forwards;
-      opacity: 0;
-    }
-
-    .hero h1 span {
-      display: block;
-      font-style: italic;
-      font-weight: 400;
-      color: var(--terracotta);
-    }
-
-    .hero-intro {
-      font-size: 1.15rem;
-      color: var(--text-secondary);
-      max-width: 540px;
-      animation: fadeSlideUp 0.8s 0.2s ease forwards;
-      opacity: 0;
-    }
-
-    .hero-image-container {
-      position: relative;
-      z-index: 1;
-      animation: fadeSlideUp 0.8s 0.3s ease forwards;
-      opacity: 0;
-    }
-
-    .hero-image-frame {
-      position: relative;
-      max-width: 420px;
-      margin-left: auto;
-    }
-
-    .hero-image-frame::before {
-      content: '';
-      position: absolute;
-      top: -1.5rem;
-      right: -1.5rem;
-      width: 100%;
-      height: 100%;
-      border: 2px solid var(--terracotta);
-      z-index: -1;
-    }
-
-    .hero-image-frame::after {
-      content: '';
-      position: absolute;
-      bottom: -1.5rem;
-      left: -1.5rem;
-      width: 60%;
-      height: 60%;
-      background: linear-gradient(135deg, var(--digital-cyan) 0%, transparent 70%);
-      opacity: 0.2;
-      z-index: -2;
-    }
-
-    .hero-image {
-      width: 100%;
-      height: auto;
-      display: block;
-      filter: grayscale(20%);
-      transition: filter 0.5s ease;
-    }
-
-    .hero-image:hover {
-      filter: grayscale(0%);
-    }
-
-    /* Social Links */
-    .social-row {
+      padding: 0.85rem 1.5rem;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 2.5rem;
-      animation: fadeSlideUp 0.8s 0.4s ease forwards;
-      opacity: 0;
-    }
-
-    .social-link {
-      display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.6rem 1.1rem;
-      background: transparent;
-      border: 1.5px solid var(--earth);
-      color: var(--earth);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      transition: all 0.3s ease;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
     }
 
-    .social-link:hover {
-      background: var(--obsidian);
-      border-color: var(--obsidian);
-      color: var(--bone);
-      transform: translateY(-2px);
+    .brand {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--text);
     }
 
-    .social-link i {
-      font-size: 1rem;
-    }
+    .brand:hover { color: var(--accent); text-decoration: none; }
 
-    /* Section Styling */
-    section {
-      padding: 6rem 0;
-      position: relative;
-    }
-
-    .section-header {
+    .topnav {
       display: flex;
-      align-items: flex-end;
-      gap: 2rem;
-      margin-bottom: 4rem;
-    }
-
-    .section-number {
-      font-family: 'Fraunces', serif;
-      font-size: clamp(4rem, 10vw, 8rem);
-      font-weight: 700;
-      line-height: 0.8;
-      color: var(--clay);
-      opacity: 0.5;
-    }
-
-    .section-title {
-      position: relative;
-    }
-
-    .section-title h2 {
-      margin: 0;
-    }
-
-    .section-title::after {
-      content: '';
-      position: absolute;
-      bottom: -0.5rem;
-      left: 0;
-      width: 4rem;
-      height: 3px;
-      background: var(--terracotta);
-    }
-
-    /* Research Section */
-    .research-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3rem;
-    }
-
-    .research-main {
-      font-size: 1.05rem;
-    }
-
-    .research-highlight {
-      background: linear-gradient(135deg, var(--obsidian) 0%, var(--earth) 100%);
-      color: var(--bone);
-      padding: 2.5rem;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .research-highlight::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 200px;
-      height: 200px;
-      background: radial-gradient(circle, var(--digital-cyan) 0%, transparent 70%);
-      opacity: 0.15;
-    }
-
-    .research-highlight h3 {
-      color: var(--digital-cyan);
-      margin-bottom: 1rem;
-    }
-
-    .research-highlight p {
-      opacity: 0.9;
-    }
-
-    .xlab-logo {
-      max-width: 120px;
-      margin-bottom: 1.5rem;
-      filter: brightness(0) invert(1);
-    }
-
-    /* Featured Media - UPDATED FOR PROMINENCE */
-    .media-strip {
-      display: flex;
-      gap: 1rem;
-      margin-top: 2.5rem;
       flex-wrap: wrap;
-      padding: 2rem;
-      background: linear-gradient(135deg, var(--obsidian) 0%, var(--earth) 100%);
-      border-left: 4px solid var(--digital-cyan);
-      position: relative;
       align-items: center;
-    }
-
-    .media-strip::before {
-      content: 'HIS WORK HAS BEEN FEATURED IN';
-      position: absolute;
-      top: -0.7rem;
-      left: 2rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
-      color: var(--digital-cyan);
-      background: var(--bone);
-      padding: 0.25rem 0.75rem;
-    }
-
-    .media-strip p {
-      display: none;
-    }
-
-    .media-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.7rem 1.2rem;
-      background: transparent;
-      border: 1.5px solid rgba(255, 255, 255, 0.3);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--bone);
-      transition: all 0.3s ease;
-      backdrop-filter: blur(4px);
-    }
-
-    .media-tag i {
-      color: var(--digital-cyan);
-      transition: transform 0.3s ease;
-    }
-
-    .media-tag:hover {
-      background: var(--digital-cyan);
-      border-color: var(--digital-cyan);
-      color: var(--obsidian);
-      transform: translateY(-3px);
-      box-shadow: 0 8px 20px rgba(0, 212, 170, 0.3);
-    }
-
-    .media-tag:hover i {
-      color: var(--obsidian);
-      transform: rotate(-45deg);
-    }
-
-    /* Books Grid */
-    .books-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-    }
-
-    .book-card {
-      background: white;
-      border: 1px solid rgba(0,0,0,0.08);
-      overflow: hidden;
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-    }
-
-    .book-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 4px;
-      height: 0;
-      background: var(--terracotta);
-      transition: height 0.4s ease;
-    }
-
-    .book-card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-    }
-
-    .book-card:hover::before {
-      height: 100%;
-    }
-
-    .book-image {
-      width: 100%;
-      height: 240px;
-      object-fit: cover;
-      transition: transform 0.5s ease;
-    }
-
-    .book-card:hover .book-image {
-      transform: scale(1.05);
-    }
-
-    .book-image-wrapper {
-      overflow: hidden;
-      position: relative;
-    }
-
-    .book-content {
-      padding: 1.75rem;
-    }
-
-    .book-content h3 {
-      font-size: 1.2rem;
-      margin-bottom: 0.75rem;
-      color: var(--obsidian);
-    }
-
-    .book-content p {
+      gap: 0.5rem 1.15rem;
       font-size: 0.9rem;
-      color: var(--text-secondary);
-      line-height: 1.6;
+    }
+
+    .topnav a { color: var(--muted); }
+    .topnav a:hover { color: var(--text); text-decoration: none; }
+
+    .theme-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover { color: var(--text); border-color: var(--muted); }
+
+    /* Page Container */
+    .container {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 2.75rem 1.5rem 4rem;
+    }
+
+    section {
+      padding: 2.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:first-child { padding-top: 0; }
+    section:last-of-type { border-bottom: none; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    h2 { font-size: 1.55rem; }
+
+    .section-kicker {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Intro / Profile Header */
+    .profile-kicker {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-size: 2.35rem;
+      margin-bottom: 0.85rem;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      font-size: 1.08rem;
+      max-width: 44rem;
       margin-bottom: 1.25rem;
     }
 
-    .book-link {
-      display: inline-flex;
+    .link-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .link-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.28rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .link-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .media-row {
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.9rem;
+    }
+
+    .media-row span {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      align-self: center;
+    }
+
+    /* Research + X-Lab */
+    .research-split {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .project-note {
+      margin: 1.35rem 0;
+      padding: 0.25rem 0 0.25rem 1rem;
+      border-left: 2px solid var(--accent);
+    }
+
+    .project-note h3 {
+      font-size: 1.12rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .project-meta {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .xlab-box {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.25rem;
+      border-radius: 3px;
+    }
+
+    .xlab-box img {
+      width: 84px;
+      height: auto;
+      display: block;
+      margin-bottom: 0.85rem;
+    }
+
+    [data-theme="dark"] .xlab-box img { filter: brightness(0) invert(1); }
+
+    .xlab-box h3 { font-size: 1.1rem; margin-bottom: 0.45rem; }
+    .xlab-box p { font-size: 0.9rem; color: var(--muted); }
+
+    /* 2-Column Books Grid */
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .book-card {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .book-card img {
+      width: 68px;
+      height: 94px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      display: block;
+    }
+
+    .book-card h3 { font-size: 1.02rem; margin-bottom: 0.3rem; }
+    .book-card p { font-size: 0.87rem; color: var(--muted); margin-bottom: 0.45rem; }
+    .book-card a { font-family: var(--mono); font-size: 0.74rem; }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--terracotta);
-      font-weight: 500;
+      margin-bottom: 1.25rem;
     }
 
-    .book-link::after {
-      content: '→';
-      transition: transform 0.3s ease;
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
     }
 
-    .book-link:hover::after {
-      transform: translateX(4px);
-    }
-
-    /* Articles Section */
-    .articles-container {
-      display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 4rem;
-    }
-
-    .articles-nav {
-      position: sticky;
-      top: 2rem;
-      height: fit-content;
-    }
-
-    .articles-nav-item {
-      display: block;
-      padding: 1rem 0;
-      border-bottom: 1px solid var(--clay);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-      transition: all 0.3s ease;
-    }
-
-    .articles-nav-item:hover,
-    .articles-nav-item.active {
-      color: var(--terracotta);
-      padding-left: 1rem;
-      border-color: var(--terracotta);
-    }
-
-    .article-item {
-      padding: 2.5rem 0;
-      border-bottom: 1px solid var(--clay);
-    }
-
-    .article-item:first-child {
-      padding-top: 0;
-    }
-
-    .article-category {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.15em;
-      color: var(--digital-cyan);
-      background: rgba(0, 212, 170, 0.1);
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
       padding: 0.3rem 0.6rem;
-      display: inline-block;
-      margin-bottom: 1rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover { color: var(--text); border-color: var(--muted); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .count-label {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .article-row {
+      padding: 1.15rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .article-row[hidden] { display: none; }
+
+    .article-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.85rem;
+      align-items: baseline;
+      margin-bottom: 0.25rem;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
     }
 
     .article-title {
-      font-size: 1.3rem;
-      margin-bottom: 0.75rem;
-      color: var(--obsidian);
-    }
-
-    .article-meta {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      margin-bottom: 0.5rem;
-    }
-
-    .article-doi {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      color: var(--terracotta);
-    }
-
-    .article-tags {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .tag {
-      padding: 0.3rem 0.7rem;
-      background: var(--clay);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--earth);
-    }
-
-    /* Audio Feature */
-    .audio-feature {
-      background: linear-gradient(135deg, var(--earth) 0%, var(--obsidian) 100%);
-      color: var(--bone);
-      padding: 2.5rem;
-      margin-top: 2rem;
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 2rem;
-      align-items: center;
-    }
-
-    .audio-feature img {
-      width: 200px;
-      height: 200px;
-      object-fit: cover;
-      border: 3px solid var(--terracotta);
-    }
-
-    .audio-feature h4 {
-      color: var(--digital-cyan);
-      margin-bottom: 0.5rem;
-    }
-
-    .audio-feature p {
-      opacity: 0.85;
-      font-size: 0.95rem;
-    }
-
-    .audio-player {
-      width: 100%;
-      margin-top: 1rem;
-      filter: sepia(20%) saturate(70%) hue-rotate(330deg);
-    }
-
-    /* Courses Section */
-    .courses-section {
-      background: white;
-    }
-
-    .courses-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .course-card {
-      padding: 2rem;
-      border: 1px solid var(--clay);
-      transition: all 0.4s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .course-card::before {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 3px;
-      background: var(--terracotta);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.4s ease;
-    }
-
-    .course-card:hover {
-      border-color: var(--terracotta);
-      background: var(--bone);
-    }
-
-    .course-card:hover::before {
-      transform: scaleX(1);
-    }
-
-    .course-code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      color: var(--terracotta);
-      letter-spacing: 0.1em;
-      margin-bottom: 0.5rem;
-    }
-
-    .course-card h3 {
-      font-size: 1.15rem;
-      margin-bottom: 0.75rem;
-      color: var(--obsidian);
-    }
-
-    .course-card p {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      margin-bottom: 1rem;
-    }
-
-    .course-tags {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-
-    /* Education */
-    .education-timeline {
-      display: flex;
-      gap: 3rem;
-      margin-top: 2rem;
-    }
-
-    .education-item {
-      flex: 1;
-      padding: 2rem;
-      background: white;
-      border-left: 3px solid var(--terracotta);
-      position: relative;
-    }
-
-    .education-item::before {
-      content: '';
-      position: absolute;
-      top: 2rem;
-      left: -8px;
-      width: 13px;
-      height: 13px;
-      background: var(--terracotta);
-      border-radius: 50%;
-    }
-
-    .education-year {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      color: var(--digital-cyan);
-      margin-bottom: 0.5rem;
-    }
-
-    .education-item h3 {
-      font-size: 1.1rem;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-weight: 600;
       margin-bottom: 0.25rem;
     }
 
-    .education-item p {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
+    .article-citation {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
     }
 
-    /* Footer */
-    footer {
-      background: var(--obsidian);
-      color: var(--bone);
-      padding: 4rem 0;
-      margin-top: 4rem;
-    }
-
-    .footer-content {
+    .article-bottom {
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.1rem 0.45rem;
+      border-radius: 2px;
+      font-size: 0.68rem;
+    }
+
+    .audio-card {
+      margin-top: 0.65rem;
+      padding: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 0.9rem;
       align-items: center;
     }
 
-    .footer-brand {
-      font-family: 'Fraunces', serif;
-      font-size: 1.5rem;
+    .audio-card img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 2px;
+      display: block;
+    }
+
+    .audio-card audio { width: 100%; height: 34px; margin-top: 0.35rem; }
+
+    /* Courses Table-Like List */
+    .course-table {
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+
+    .course-row {
+      display: grid;
+      grid-template-columns: 6.75rem 1.15fr 1.6fr;
+      gap: 0.75rem 1.25rem;
+      padding: 0.9rem 0;
+      border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+
+    .course-code {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .course-name {
+      font-family: var(--serif);
       font-weight: 600;
+      font-size: 1rem;
     }
 
-    .footer-links {
+    .course-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .course-desc .tag-list { margin-top: 0.4rem; }
+
+    /* Education */
+    .edu-table {
+      border-top: 1px solid var(--border);
+    }
+
+    .edu-row {
+      display: grid;
+      grid-template-columns: 5rem 1fr 1fr;
+      gap: 0.5rem 1.25rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.94rem;
+    }
+
+    .edu-year { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    footer {
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
       display: flex;
-      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    .footer-links a {
-      color: var(--clay);
-      font-size: 0.9rem;
-    }
-
-    .footer-links a:hover {
-      color: var(--digital-cyan);
-    }
-
-    /* Animations */
-    @keyframes fadeSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Scroll Animations */
-    .reveal {
-      opacity: 0;
-      transform: translateY(40px);
-      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Responsive */
-    @media (max-width: 1200px) {
-      .hero {
+    @media (max-width: 780px) {
+      .research-split,
+      .books-grid,
+      .course-row,
+      .edu-row {
         grid-template-columns: 1fr;
-        gap: 3rem;
-        text-align: center;
-      }
-      
-      .hero-intro {
-        margin: 0 auto;
-      }
-      
-      .hero-image-frame {
-        margin: 0 auto;
-        max-width: 350px;
-      }
-      
-      .social-row {
-        justify-content: center;
-      }
-      
-      .books-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      
-      .articles-container {
-        grid-template-columns: 1fr;
-      }
-      
-      .articles-nav {
-        display: flex;
-        gap: 1rem;
-        overflow-x: auto;
-        position: static;
-        margin-bottom: 2rem;
-        padding-bottom: 1rem;
-      }
-      
-      .articles-nav-item {
-        white-space: nowrap;
-        border-bottom: none;
-        border-left: 2px solid var(--clay);
-        padding: 0.5rem 1rem;
-      }
-    }
-
-    @media (max-width: 900px) {
-      html { font-size: 15px; }
-      
-      .research-grid {
-        grid-template-columns: 1fr;
-      }
-      
-      .books-grid {
-        grid-template-columns: 1fr;
-      }
-      
-      .education-timeline {
-        flex-direction: column;
-        gap: 1.5rem;
-      }
-      
-      .audio-feature {
-        grid-template-columns: 1fr;
-      }
-      
-      .audio-feature img {
-        width: 100%;
-        max-width: 300px;
-      }
-    }
-
-    @media (max-width: 600px) {
-      html { font-size: 14px; }
-      
-      section { padding: 4rem 0; }
-      
-      .wrapper { padding: 0 1.25rem; }
-      
-      .hero::before { display: none; }
-      
-      .section-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-      }
-      
-      .section-number {
-        font-size: 3rem;
-      }
-      
-      .social-row {
-        flex-direction: column;
-      }
-      
-      .social-link {
-        justify-content: center;
-      }
-      
-      .footer-content {
-        flex-direction: column;
-        gap: 2rem;
-        text-align: center;
-      }
-      
-      .footer-links {
-        flex-wrap: wrap;
-        justify-content: center;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- Hero Section -->
-  <header class="wrapper">
-    <section class="hero">
-      <div class="hero-content">
-        <span class="hero-label">Carleton University</span>
-        <h1>
-          Shawn M. Graham
-          <span>Digital Archaeologist</span>
-        </h1>
-        <p class="hero-intro">
-          Full Professor in the Department of History at Carleton University. Programme Coordinator for the MA in Digital Humanities. Founder and editor of <em>Epoiesen: A Journal for Creative Engagement in History and Archaeology</em>.
-        </p>
-        
-        <div class="social-row">
-          <a href="https://carleton.ca/history/people/shawn-graham/" class="social-link">
-            <i class="fas fa-university"></i> Carleton
-          </a>
-          <a href="https://scholar.social/@electricarchaeo/" class="social-link">
-            <i class="fab fa-mastodon"></i> Mastodon
-          </a>
-          <a href="https://scholar.google.com/citations?user=IU6usq8AAAAJ&hl=en" class="social-link">
-            <i class="fas fa-graduation-cap"></i> Scholar
-          </a>
-          <a href="https://github.com/shawngraham" class="social-link">
-            <i class="fab fa-github"></i> GitHub
-          </a>
-          <a href="mailto:shawn.graham@carleton.ca" class="social-link">
-            <i class="fas fa-envelope"></i> Email
-          </a>
-          <a href="https://electricarchaeology.ca" class="social-link">
-            <i class="fas fa-book"></i> Notebook
-          </a>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">Shawn M. Graham</a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="#research">Research</a>
+        <a href="#books">Books</a>
+        <a href="#articles">Articles</a>
+        <a href="#courses">Courses</a>
+        <a href="#education">Education</a>
+        <button type="button" class="theme-btn" id="themeToggle">Dark (d)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+
+    <section>
+      <div class="profile-kicker">Digital Archaeologist · Department of History, Carleton University</div>
+      <h1>Shawn M. Graham</h1>
+      <p class="lead">
+        Full Professor in the Department of History at Carleton University, Programme Coordinator for the MA in Digital Humanities, and founder and editor of <em>Epoiesen: A Journal for Creative Engagement in History and Archaeology</em>.
+      </p>
+
+      <div class="link-pills">
+        <a href="https://carleton.ca/history/people/shawn-graham/" class="link-pill">Carleton</a>
+        <a href="https://scholar.social/@electricarchaeo/" class="link-pill">Mastodon</a>
+        <a href="https://scholar.google.com/citations?user=IU6usq8AAAAJ&hl=en" class="link-pill">Scholar</a>
+        <a href="https://github.com/shawngraham" class="link-pill">GitHub</a>
+        <a href="https://electricarchaeology.ca" class="link-pill">Notebook</a>
+        <a href="mailto:shawn.graham@carleton.ca" class="link-pill">Email</a>
       </div>
-      
-      <div class="hero-image-container">
-        <div class="hero-image-frame">
-          <img src="https://github.com/shawngraham/shawngraham.github.io/blob/main/smg-med-upright.jpeg?raw=true" alt="Dr. Shawn Graham" class="hero-image">
+
+      <div class="media-row">
+        <span>Media coverage:</span>
+        <a href="https://www.wired.co.uk/article/instagram-skull-trade">WIRED</a>
+        <a href="https://www.washingtonpost.com/science/2021/10/09/tiktok-jonsbones-human-remains-wall-spines/">Washington Post</a>
+        <a href="https://www.nytimes.com/2020/11/24/science/artificial-intelligence-archaeology-cnn.html">NY Times</a>
+        <a href="https://ottawacitizen.com/news/local-news/carleton-prof-harnesses-machine-learning-to-explore-the-bone-trade-netherworld/">Ottawa Citizen</a>
+      </div>
+    </section>
+
+    <section id="research">
+      <div class="section-head">
+        <h2>Research &amp; Administration</h2>
+        <span class="section-kicker">01</span>
+      </div>
+
+      <div class="research-split">
+        <div>
+          <p>Currently the Coordinator for the MA Specialization in Digital Humanities, which received a <strong>$CAD 2.2m gift</strong> to implement the <a href="https://carleton.ca/fass/2024/launch-of-studiodh/">StudioDH</a> initiative.</p>
+          <p>His research with collaborator Damien Huffer used neural networks and computer vision to explore the online trade in human remains (The Bone Trade Project). As part of the <strong>CRANE Project</strong> from the University of Toronto, he has explored generative adversarial networks and archaeological photography.</p>
+          <p>With Dr. Donna Yates of the University of Maastricht, he explored knowledge graph embedding models of the antiquities trade (The New Organigram Project). He has collaborated with Justin Walsh (Chapman University) and Alice Gorman on the <a href="https://issarchaeology.org/">International Space Station Archaeological Project</a>, designing the analytical tools to conduct the first archaeology in space.</p>
+
+          <p>In 2019, he won the <a href="https://www.archaeological.org/grant/digital-archaeology-award/">Archaeological Institute of America's Award for Outstanding Work in Digital Archaeology</a> for leading the creation of <a href="https://o-date.github.io/">O-DATE</a>.</p>
+
+          <div class="project-note">
+            <h3><a href="https://archaeologyimpossible.github.io/">Current Research: The Archaeology Impossible Project</a></h3>
+            <div class="project-meta">Methods for Impractical Places · Graham &amp; Walsh</div>
+            <p>Extreme environments like Chomolungma (Mt. Everest) offer unique insights into human behavior under duress. But how do we conduct archaeology in places where archaeologists cannot physically go? And what will we see when we do?</p>
+            <p>The Archaeology Impossible Project translates methodologies developed for the International Space Station Archaeological Project (ISSAP) back to Earth. By focusing on Chomolungma, we explore human impact, neo-colonial appropriation, and the "conquest" of extreme environments through the lens of contemporary digital archaeology.</p>
+          </div>
+          
+        </div>
+
+        <aside class="xlab-box">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/XLab-Logo.png" alt="X-Lab Logo">
+          <h3>The X-Lab</h3>
+          <p>The Cultural Heritage Informatics Collaboratory represents both a space and a series of relationships within and without the University, created thanks to a Canadian Foundation for Innovation Grant.</p>
+          <p>Led by Graham and <a href="https://carleton.ca/grs/people/laura-banducci/">Laura Banducci</a>, it is a transdisciplinary 'skunkworks' for fostering encounters with and between cultural heritage, digital media, and computation.</p>
+          <p style="margin-top: 0.75rem;"><a href="https://carleton.ca/xlab" style="font-family: var(--mono); font-size: 0.76rem;">Visit XLab &rarr;</a></p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="books">
+      <div class="section-head">
+        <h2>Books</h2>
+        <span class="section-kicker">02 · 6 titles</span>
+      </div>
+
+      <div class="books-grid">
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/practical.jpg" alt="Practical Necromancy for Beginners">
+          <div>
+            <h3>Practical Necromancy for Beginners</h3>
+            <p>Explores ways of surfacing the ghosts that lurk in AI technology. The most useful thing we can do with LLMs is to break them, push them, prod them.</p>
+            <a href="https://thedigitalpress.org/practical-necromancy-for-beginners/">Download Free &rarr;</a>
+          </div>
+        </article>
+
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/HufferThese.jpg" alt="These Were People Once">
+          <div>
+            <h3>These Were People Once</h3>
+            <p>Written with Damien Huffer. A study of the 'bone trade' using digital humanities methods to examine how people buy and sell human remains online.</p>
+            <a href="https://search.worldcat.org/title/1394119169">Find on WorldCat &rarr;</a>
+          </div>
+        </article>
+
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/GrahamEnchantment.jpg" alt="An Enchantment of Digital Archaeology">
+          <div>
+            <h3>An Enchantment of Digital Archaeology</h3>
+            <p>Computation in archaeology as a way of heightening the archaeological imagination, explored across a spectrum in Roman archaeology.</p>
+            <a href="https://search.worldcat.org/title/1160958438">Find on WorldCat &rarr;</a>
+          </div>
+        </article>
+
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/failing-gloriously-single-page.webp" alt="Failing Gloriously">
+          <div>
+            <h3>Failing Gloriously</h3>
+            <p>"Please, you gotta help me. I've nuked the university." Documents Graham's odyssey through digital humanities in the 21st-century university.</p>
+            <a href="https://digitalpressatund.files.wordpress.com/2019/12/failing_gloriously_final.pdf">Download PDF &rarr;</a>
+          </div>
+        </article>
+
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/macro2.png" alt="Exploring Big Historical Data">
+          <div>
+            <h3>Exploring Big Historical Data</h3>
+            <p>Written with Ian Milligan, Scott Weingart, and Kim Martin. A pioneering book describing ways data can be explored for cultural heritage knowledge.</p>
+            <a href="https://search.worldcat.org/title/898158974">Find on WorldCat &rarr;</a>
+          </div>
+        </article>
+
+        <article class="book-card">
+          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/ex-figlinis.png" alt="Ex Figlinis">
+          <div>
+            <h3>Ex Figlinis</h3>
+            <p>Examines the Tiber Valley's economic and social geography through the organisation and dynamics of the Roman brick industry.</p>
+            <a href="https://hcommons.org/deposits/item/hc:18909/">Read on Humanities Commons &rarr;</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="articles">
+      <div class="section-head">
+        <h2>Selected Articles</h2>
+        <span class="section-kicker">03</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" role="group" aria-label="Filter by project">
+          <button type="button" class="filter-btn active" data-filter="all">All</button>
+          <button type="button" class="filter-btn" data-filter="organigram">Organigram</button>
+          <button type="button" class="filter-btn" data-filter="bonetrade">Bone Trade</button>
+          <button type="button" class="filter-btn" data-filter="creativity">Creativity</button>
+          <button type="button" class="filter-btn" data-filter="space">Space</button>
+        </div>
+        <span class="count-label" id="countLabel">5 of 5</span>
+      </div>
+
+      <div id="pubList">
+        <article class="article-row" data-category="organigram">
+          <div class="article-top">
+            <span>2024</span>
+            <span>· Organigram Project</span>
+          </div>
+          <div class="article-title">Reputation laundering and museum collections: patterns, priorities, provenance, and hidden crime</div>
+          <p class="article-citation">Donna Yates and Shawn Graham (2024) <em>International Journal of Heritage Studies</em>, 30:2, 145–164.</p>
+          <div class="article-bottom">
+            <a href="https://doi.org/10.1080/13527258.2023.2284740">DOI: 10.1080/13527258.2023.2284740</a>
+            <div class="tag-list">
+              <span class="tag">Antiquities Trade</span>
+              <span class="tag">Museums</span>
+              <span class="tag">Reputation Laundering</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="article-row" data-category="space">
+          <div class="article-top">
+            <span>2024</span>
+            <span>· Space Archaeology</span>
+          </div>
+          <div class="article-title">The Sampling Quadrangle Assemblages Research Experiment (SQuARE) on the ISS</div>
+          <p class="article-citation">Walsh, J., Graham, S., Gorman, A. C., et al. (2024) <em>Report 1: Squares 03 and 05</em>.</p>
+          <div class="article-bottom">
+            <a href="https://doi.org/10.31235/osf.io/qmf73">DOI: 10.31235/osf.io/qmf73</a>
+            <div class="tag-list">
+              <span class="tag">Space Archaeology</span>
+              <span class="tag">ISS</span>
+              <span class="tag">Material Culture</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="article-row" data-category="organigram">
+          <div class="article-top">
+            <span>2023</span>
+            <span>· Organigram Project</span>
+          </div>
+          <div class="article-title">Relationship prediction in a knowledge graph embedding model of the illicit antiquities trade</div>
+          <p class="article-citation">Shawn Graham et al. (2023) <em>Advances in Archaeological Practice</em>, 11:2, 126–138.</p>
+          <div class="article-bottom">
+            <a href="https://doi.org/10.1017/aap.2023.1">DOI: 10.1017/aap.2023.1</a>
+            <div class="tag-list">
+              <span class="tag">Knowledge Graph</span>
+              <span class="tag">Machine Learning</span>
+              <span class="tag">Antiquities Trade</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="article-row" data-category="creativity">
+          <div class="article-top">
+            <span>2021</span>
+            <span>· Computational Creativity</span>
+          </div>
+          <div class="article-title">Listening to Dura Europos: An Experiment in Archaeological Image Sonification</div>
+          <p class="article-citation">Shawn Graham and Jaime Simons. <em>Internet Archaeology</em> 56.</p>
+          <div class="audio-card">
+            <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/dura.png" alt="Dura Europos">
+            <div>
+              <p class="article-citation" style="margin-bottom: 0;">Man standing in doorway of block B2 at Dura Europos. Courtesy Yale University Art Gallery.</p>
+              <audio controls>
+                <source src="https://intarch.ac.uk/journal/issue56/8/mp3/dura-song5.mp3" type="audio/mpeg">
+              </audio>
+            </div>
+          </div>
+        </article>
+
+        <article class="article-row" data-category="bonetrade">
+          <div class="article-top">
+            <span>2020</span>
+            <span>· Bone Trade Project</span>
+          </div>
+          <div class="article-title">Reproducibility, Replicability, and Revisiting the Insta-Dead and the Human Remains Trade</div>
+          <p class="article-citation">Shawn Graham and Damien Huffer (2020) <em>Internet Archaeology</em>, 55.</p>
+          <div class="article-bottom">
+            <a href="https://doi.org/10.11141/ia.55.11">DOI: 10.11141/ia.55.11</a>
+            <div class="tag-list">
+              <span class="tag">Human Remains</span>
+              <span class="tag">Social Media</span>
+              <span class="tag">Reproducibility</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p style="margin-top: 1.25rem; font-family: var(--mono); font-size: 0.8rem;">
+        <a href="https://scholar.google.com/citations?user=IU6usq8AAAAJ&hl=en&authuser=1">View full publication list on Google Scholar &rarr;</a>
+      </p>
+    </section>
+
+    <section id="courses">
+      <div class="section-head">
+        <h2>Courses</h2>
+        <span class="section-kicker">04 · 7 courses</span>
+      </div>
+      <p>Teaching cycles through the following courses. HIST5706a is offered every other year; HIST3814o is offered in the early summer term. Teaching is anchored in research and commitments to public history and digital humanities programmes.</p>
+
+      <div class="course-table">
+        <div class="course-row">
+          <span class="course-code">HIST1900c</span>
+          <div class="course-name"><a href="https://shawngraham.github.io/hist1900">The History of the Internet</a></div>
+          <div class="course-desc">
+            A broad survey that takes in a lot of the prehistory of the Internet as well.
+            <div class="tag-list"><span class="tag">Digital History</span><span class="tag">Internet History</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST3000a</span>
+          <div class="course-name"><a href="https://digiarch.netlify.app/">Introduction to Digital Archaeology</a></div>
+          <div class="course-desc">
+            Asynchronous online course exposing students to digital archaeological research through the study of a local cemetery's gravestones.
+            <div class="tag-list"><span class="tag">Digital Archaeology</span><span class="tag">Online</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST3812</span>
+          <div class="course-name"><a href="https://hist3812.netlify.app/">Playful Engagement with History</a></div>
+          <div class="course-desc">
+            What do videogames and theories of play teach us about writing history?
+            <div class="tag-list"><span class="tag">Videogames</span><span class="tag">Play Theory</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST3814o</span>
+          <div class="course-name"><a href="https://craftingdh.netlify.app/">Crafting Digital History</a></div>
+          <div class="course-desc">
+            Asynchronous online course meant to equip the student with digital literacies for research.
+            <div class="tag-list"><span class="tag">Digital Literacy</span><span class="tag">Research Methods</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST4805a</span>
+          <div class="course-name"><a href="https://hist4805.netlify.app/">History and/of Artificial Intelligence</a></div>
+          <div class="course-desc">
+            Senior Seminar connected to latest research interests (2024/25).
+            <div class="tag-list"><span class="tag">Artificial Intelligence</span><span class="tag">Digital History</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST4916a</span>
+          <div class="course-name"><a href="https://dhmuse.netlify.app/">DH + Museums</a></div>
+          <div class="course-desc">
+            An exploration of digital humanities methods for small museums.
+            <div class="tag-list"><span class="tag">Digital Humanities</span><span class="tag">Museums</span></div>
+          </div>
+        </div>
+
+        <div class="course-row">
+          <span class="course-code">HIST5706a</span>
+          <div class="course-name"><a href="https://graddh.netlify.app/">Digital History for Public Historians</a></div>
+          <div class="course-desc">
+            A 'digital history choose your own adventure'. Asynchronous online.
+            <div class="tag-list"><span class="tag">Graduate</span><span class="tag">Public History</span></div>
+          </div>
         </div>
       </div>
     </section>
-  </header>
 
-  <!-- Education Section -->
-  <section class="wrapper reveal">
-    <div class="section-header">
-      <span class="section-number">01</span>
-      <div class="section-title">
+    <section id="education">
+      <div class="section-head">
         <h2>Education</h2>
+        <span class="section-kicker">05</span>
       </div>
-    </div>
-    
-    <div class="education-timeline">
-      <div class="education-item">
-        <span class="education-year">2002</span>
-        <h3>University of Reading</h3>
-        <p>Ph.D. Archaeology</p>
+      <div class="edu-table">
+        <div class="edu-row">
+          <span class="edu-year">2002</span>
+          <strong>Ph.D. Archaeology</strong>
+          <span>University of Reading</span>
+        </div>
+        <div class="edu-row">
+          <span class="edu-year">1998</span>
+          <strong>M.A. City of Rome</strong>
+          <span>University of Reading</span>
+        </div>
+        <div class="edu-row">
+          <span class="edu-year">1997</span>
+          <strong>B.A. Hons Archaeology</strong>
+          <span>Wilfrid Laurier University</span>
+        </div>
       </div>
-      <div class="education-item">
-        <span class="education-year">1998</span>
-        <h3>University of Reading</h3>
-        <p>M.A. City of Rome</p>
-      </div>
-      <div class="education-item">
-        <span class="education-year">1997</span>
-        <h3>Wilfrid Laurier University</h3>
-        <p>B.A. Hons Archaeology</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Research Section -->
-  <section class="wrapper reveal">
-    <div class="section-header">
-      <span class="section-number">02</span>
-      <div class="section-title">
-        <h2>Research & Administration</h2>
-      </div>
-    </div>
-    
-    <div class="research-grid">
-      <div class="research-main">
-        <p>Currently the Coordinator for the MA Specialization in Digital Humanities. The DH Specialization received a <strong>$CAD 2.2m gift</strong> to implement the <a href="https://carleton.ca/fass/2024/launch-of-studiodh/">StudioDH</a> initiative.</p>
-        
-        <p>His research with collaborator Damien Huffer used <strong>neural networks and computer vision</strong> to explore the online trade in human remains (The Bone Trade Project). As part of the <strong>CRANE Project</strong> from the University of Toronto, he's explored generative adversarial networks and archaeological photography.</p>
-        
-        <p>With Dr. Donna Yates of the University of Maastricht, he is exploring <strong>knowledge graph embedding models</strong> of the antiquities trade (The New Organigram Project). He has collaborated with Justin Walsh (Chapman University) and Alice Gorman on the <a href="https://issarchaeology.org/">International Space Station Archaeological Project</a>, designing the analytical tools to conduct the <strong>first archaeology in space</strong>.</p>
-        
-        <p>In 2019, he won the <a href="https://www.archaeological.org/grant/digital-archaeology-award/">Archaeological Institute of America's Award for Outstanding Work in Digital Archaeology</a> for leading the creation of <a href="https://o-date.github.io/">O-DATE</a>.</p>
+    <footer>
+      <span>&copy; Dr. Shawn M. Graham · Carleton University</span>
+      <span><a href="mailto:shawn.graham@carleton.ca">shawn.graham@carleton.ca</a></span>
+    </footer>
 
-        <div class="media-strip">
-          <p>His work has been featured in the wider media:</p>
-          <a href="https://www.wired.co.uk/article/instagram-skull-trade" class="media-tag">
-            <i class="fas fa-external-link-alt"></i> WIRED
-          </a>
-          <a href="https://www.washingtonpost.com/science/2021/10/09/tiktok-jonsbones-human-remains-wall-spines/" class="media-tag">
-            <i class="fas fa-external-link-alt"></i> Washington Post
-          </a>
-          <a href="https://www.nytimes.com/2020/11/24/science/artificial-intelligence-archaeology-cnn.html" class="media-tag">
-            <i class="fas fa-external-link-alt"></i> NY Times
-          </a>
-          <a href="https://ottawacitizen.com/news/local-news/carleton-prof-harnesses-machine-learning-to-explore-the-bone-trade-netherworld/" class="media-tag">
-            <i class="fas fa-external-link-alt"></i> Ottawa Citizen
-          </a>
-        </div>
-      </div>
-      
-      <div class="research-highlight">
-        <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/XLab-Logo.png" alt="X-Lab Logo">
-        <h3>The X-Lab</h3>
-        <p>The Cultural Heritage Informatics Collaboratory represents both a space and a series of relationships within and without the University. Created thanks to a Canadian Foundation for Innovation Grant.</p>
-        <p>Led by Graham and <a href="https://carleton.ca/grs/people/laura-banducci/" style="color: var(--digital-cyan);">Laura Banducci</a>, it's a transdisciplinary 'skunkworks' for fostering encounters with and between cultural heritage and digital media and computation.</p>
-        <a href="https://carleton.ca/xlab" class="social-link" style="margin-top: 1.5rem; border-color: var(--digital-cyan); color: var(--digital-cyan);">
-          <i class="fas fa-flask"></i> Visit XLab
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Books Section -->
-  <section class="wrapper reveal">
-    <div class="section-header">
-      <span class="section-number">03</span>
-      <div class="section-title">
-        <h2>Books</h2>
-      </div>
-    </div>
-    
-    <div class="books-grid">
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/practical.jpg" alt="Practical Necromancy for Beginners" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>Practical Necromancy for Beginners</h3>
-          <p>Explores ways of surfacing the ghosts that lurk in AI technology. The most useful thing we can do with LLMs is to break them, push them, prod them.</p>
-          <a href="https://thedigitalpress.org/practical-necromancy-for-beginners/" class="book-link">Download Free</a>
-        </div>
-      </article>
-      
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/HufferThese.jpg" alt="These Were People Once" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>These Were People Once</h3>
-          <p>Written with Damien Huffer. A study of the 'bone trade' using methods drawn from the digital humanities to examine how people buy and sell human remains online.</p>
-          <a href="https://search.worldcat.org/title/1394119169" class="book-link">Find on WorldCat</a>
-        </div>
-      </article>
-      
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/GrahamEnchantment.jpg" alt="An Enchantment of Digital Archaeology" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>An Enchantment of Digital Archaeology</h3>
-          <p>The use of computation in archaeology is a kind of magic, a way of heightening the archaeological imagination. Explores this spectrum in Roman archaeology.</p>
-          <a href="https://search.worldcat.org/title/1160958438" class="book-link">Find on WorldCat</a>
-        </div>
-      </article>
-      
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/failing-gloriously-single-page.webp" alt="Failing Gloriously" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>Failing Gloriously</h3>
-          <p>"Please, you gotta help me. I've nuked the university." Documents Graham's odyssey through the digital humanities against the backdrop of the 21st-century university.</p>
-          <a href="https://digitalpressatund.files.wordpress.com/2019/12/failing_gloriously_final.pdf" class="book-link">Download PDF</a>
-        </div>
-      </article>
-      
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/macro2.png" alt="Exploring Big Historical Data" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>Exploring Big Historical Data</h3>
-          <p>Written with Ian Milligan, Scott Weingart, and Kim Martin. A pioneering book describing ways data can be explored to construct cultural heritage knowledge.</p>
-          <a href="https://search.worldcat.org/title/898158974" class="book-link">Find on WorldCat</a>
-        </div>
-      </article>
-      
-      <article class="book-card">
-        <div class="book-image-wrapper">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/ex-figlinis.png" alt="Ex Figlinis" class="book-image">
-        </div>
-        <div class="book-content">
-          <h3>Ex Figlinis</h3>
-          <p>Examines the way the Tiber Valley functioned in terms of its economic and social geography, as evidenced by the organisation and dynamics of the brick industry.</p>
-          <a href="https://hcommons.org/deposits/item/hc:18909/" class="book-link">Read on Humanities Commons</a>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <!-- Articles Section -->
-  <section class="wrapper reveal">
-    <div class="section-header">
-      <span class="section-number">04</span>
-      <div class="section-title">
-        <h2>Selected Articles</h2>
-      </div>
-    </div>
-    
-    <div class="articles-container">
-      <nav class="articles-nav">
-<a href="#organigram" class="articles-nav-item active">Organigram</a>
-<a href="#bonetrade" class="articles-nav-item">Bone Trade</a>
-<a href="#creativity" class="articles-nav-item">Creativity</a>
-<a href="#space" class="articles-nav-item">Space</a>
-      </nav>
-      
-      <div class="articles-list">
-        <article class="article-item" id="organigram">
-          <span class="article-category">Organigram Project</span>
-          <h3 class="article-title">Reputation laundering and museum collections: patterns, priorities, provenance, and hidden crime</h3>
-          <p class="article-meta">Donna Yates and Shawn Graham (2024) <em>International Journal of Heritage Studies</em>, 30:2, 145-164.</p>
-          <a href="https://doi.org/10.1080/13527258.2023.2284740" class="article-doi">DOI: 10.1080/13527258.2023.2284740</a>
-          <div class="article-tags">
-            <span class="tag">Antiquities Trade</span>
-            <span class="tag">Museums</span>
-            <span class="tag">Reputation Laundering</span>
-          </div>
-        </article>
-        
-        <article class="article-item" id="organigram">
-          <span class="article-category">Organigram Project</span>
-          <h3 class="article-title">Relationship prediction in a knowledge graph embedding model of the illicit antiquities trade</h3>
-          <p class="article-meta">Shawn Graham et al. (2023) <em>Advances in Archaeological Practice</em>, 11:2, 126-138.</p>
-          <a href="https://doi.org/10.1017/aap.2023.1" class="article-doi">DOI: 10.1017/aap.2023.1</a>
-          <div class="article-tags">
-            <span class="tag">Knowledge Graph</span>
-            <span class="tag">Machine Learning</span>
-            <span class="tag">Antiquities Trade</span>
-          </div>
-        </article>
-        
-        <article class="article-item" id="bonetrade">
-          <span class="article-category">Bone Trade Project</span>
-          <h3 class="article-title">Reproducibility, Replicability, and REvisiting the Insta-Dead and the Human Remains Trade</h3>
-          <p class="article-meta">Shawn Graham and Damien Huffer (2020) <em>Internet Archaeology</em>, 55.</p>
-          <a href="https://doi.org/10.11141/ia.55.11" class="article-doi">DOI: 10.11141/ia.55.11</a>
-          <div class="article-tags">
-            <span class="tag">Human Remains</span>
-            <span class="tag">Social Media</span>
-            <span class="tag">Reproducibility</span>
-          </div>
-        </article>
-        
-        <div class="audio-feature" id="creativity">
-          <img src="https://raw.githubusercontent.com/shawngraham/shawngraham.github.io/refs/heads/main/img/dura.png" alt="Dura Europos">
-          <div>
-            <span class="article-category" style="background: rgba(0,212,170,0.2);">Computational Creativity</span>
-            <h4>Listening to Dura Europos: An Experiment in Archaeological Image Sonification</h4>
-            <p>Shawn Graham and Jaime Simons. <em>Internet Archaeology</em> 56. Man standing in doorway of block B2 at Dura Europos. Courtesy Yale University Art Gallery.</p>
-            <audio controls class="audio-player">
-              <source src="https://intarch.ac.uk/journal/issue56/8/mp3/dura-song5.mp3" type="audio/mpeg">
-            </audio>
-          </div>
-        </div>
-        
-        <article class="article-item" id="space">
-          <span class="article-category">Space Archaeology</span>
-          <h3 class="article-title">The Sampling Quadrangle Assemblages Research Experiment (SQuARE) on the ISS</h3>
-          <p class="article-meta">Walsh, J., Graham, S., Gorman, A. C., et al. (2024) <em>Report 1: Squares 03 and 05</em></p>
-          <a href="https://doi.org/10.31235/osf.io/qmf73" class="article-doi">DOI: 10.31235/osf.io/qmf73</a>
-          <div class="article-tags">
-            <span class="tag">Space Archaeology</span>
-            <span class="tag">ISS</span>
-            <span class="tag">Material Culture</span>
-          </div>
-        </article>
-      </div>
-    </div>
-    
-    <p style="margin-top: 2rem; text-align: center;">
-      <a href="https://scholar.google.com/citations?user=IU6usq8AAAAJ&hl=en&authuser=1" class="social-link" style="display: inline-flex;">
-        <i class="fas fa-graduation-cap"></i> View Full Publication List on Google Scholar
-      </a>
-    </p>
-  </section>
-
-  <!-- Courses Section -->
-  <section class="courses-section reveal">
-    <div class="wrapper">
-      <div class="section-header">
-        <span class="section-number">05</span>
-        <div class="section-title">
-          <h2>Courses</h2>
-        </div>
-      </div>
-      
-      <p style="max-width: 700px; margin-bottom: 3rem;">Teaching cycles through the following courses. HIST5706a is offered every other year; HIST3814o is offered in the early summer term. Teaching is anchored in research and commitments to public history and digital humanities programmes.</p>
-      
-      <div class="courses-grid">
-        <article class="course-card">
-          <span class="course-code">HIST1900c</span>
-          <h3><a href="https://shawngraham.github.io/hist1900">The History of the Internet</a></h3>
-          <p>A broad survey that takes in a lot of the prehistory of the Internet as well.</p>
-          <div class="course-tags">
-            <span class="tag">Digital History</span>
-            <span class="tag">Internet History</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST3000a</span>
-          <h3><a href="https://digiarch.netlify.app/">Introduction to Digital Archaeology</a></h3>
-          <p>Asynchronous online course exposing students to digital archaeological research through the study of a local cemetery's gravestones.</p>
-          <div class="course-tags">
-            <span class="tag">Digital Archaeology</span>
-            <span class="tag">Online</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST3812</span>
-          <h3><a href="https://hist3812.netlify.app/">Playful Engagement with History</a></h3>
-          <p>What do videogames and theories of play teach us about writing history?</p>
-          <div class="course-tags">
-            <span class="tag">Videogames</span>
-            <span class="tag">Play Theory</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST3814o</span>
-          <h3><a href="https://craftingdh.netlify.app/">Crafting Digital History</a></h3>
-          <p>Asynchronous online course meant to equip the student with digital literacies for research.</p>
-          <div class="course-tags">
-            <span class="tag">Digital Literacy</span>
-            <span class="tag">Research Methods</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST4805a</span>
-          <h3><a href="https://hist4805.netlify.app/">History and/of Artificial Intelligence</a></h3>
-          <p>Senior Seminar connected to latest research interests (2024/25).</p>
-          <div class="course-tags">
-            <span class="tag">Artificial Intelligence</span>
-            <span class="tag">Digital History</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST4916a</span>
-          <h3><a href="https://dhmuse.netlify.app/">DH + Museums</a></h3>
-          <p>An exploration of digital humanities methods for small museums.</p>
-          <div class="course-tags">
-            <span class="tag">Digital Humanities</span>
-            <span class="tag">Museums</span>
-          </div>
-        </article>
-        
-        <article class="course-card">
-          <span class="course-code">HIST5706a</span>
-          <h3><a href="https://graddh.netlify.app/">Digital History for Public Historians</a></h3>
-          <p>A 'digital history choose your own adventure'. Asynchronous online.</p>
-          <div class="course-tags">
-            <span class="tag">Graduate</span>
-            <span class="tag">Public History</span>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer>
-    <div class="wrapper">
-      <div class="footer-content">
-        <div class="footer-brand">S.M. Graham</div>
-        <div class="footer-links">
-          <a href="https://carleton.ca/history/people/shawn-graham/">Carleton</a>
-          <a href="https://scholar.social/@electricarchaeo/">Mastodon</a>
-          <a href="https://github.com/shawngraham">GitHub</a>
-          <a href="mailto:shawn.graham@carleton.ca">Contact</a>
-        </div>
-        <div style="font-size: 0.85rem; color: var(--text-muted);">
-          © 2025 Dr. Shawn Graham
-        </div>
-      </div>
-    </div>
-  </footer>
+  </main>
 
   <script>
-    // Scroll reveal animation
-    const revealElements = document.querySelectorAll('.reveal');
-    
-    const revealOnScroll = () => {
-      revealElements.forEach(el => {
-        const elementTop = el.getBoundingClientRect().top;
-        const windowHeight = window.innerHeight;
-        
-        if (elementTop < windowHeight - 100) {
-          el.classList.add('visible');
-        }
-      });
+    // Dark mode toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeToggle');
+    const setTheme = (t) => {
+      root.setAttribute('data-theme', t);
+      localStorage.setItem('theme_opt1', t);
+      themeBtn.textContent = t === 'dark' ? 'Light (d)' : 'Dark (d)';
     };
-    
-    window.addEventListener('scroll', revealOnScroll);
-    window.addEventListener('load', revealOnScroll);
-    
-    // Smooth scrolling for anchor links
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.addEventListener('click', function(e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth' });
-        }
+    setTheme(localStorage.getItem('theme_opt1') || 'light');
+
+    themeBtn.addEventListener('click', () => {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      }
+    });
+
+    // Category filter
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const rows = document.querySelectorAll('.article-row');
+    const countLabel = document.getElementById('countLabel');
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const activeCat = btn.dataset.filter;
+        let shown = 0;
+
+        rows.forEach((row) => {
+          const visible = activeCat === 'all' || row.dataset.category === activeCat;
+          row.hidden = !visible;
+          if (visible) shown++;
+        });
+
+        countLabel.textContent = `${shown} of ${rows.length}`;
       });
     });
   </script>
 </body>
 </html>
-
-
-
