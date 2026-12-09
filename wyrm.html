@@ -88,7 +88,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
 /* ── SIDEBAR ────────────────────────────────────────────── */
 #sidebar{
-  width:300px;min-width:300px;
+  width:310px;min-width:310px;
   border-right:1px solid var(--border);
   display:flex;flex-direction:column;
   background:var(--bg2);overflow:hidden
@@ -104,7 +104,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 }
 
 .r-item{
-  padding:9px 14px;cursor:pointer;
+  padding:10px 14px;cursor:pointer;
   border-bottom:1px solid var(--border);
   border-left:3px solid transparent;
   transition:background .14s,border-color .14s;
@@ -116,10 +116,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .r-title{
   font-family:var(--font-d);font-size:14px;
   line-height:1.38;color:var(--text);margin-bottom:3px;
-  padding-right:30px;
 }
 .r-meta{font-size:10.5px;color:var(--dim);line-height:1.5}
-.r-badges{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap}
+.r-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:6px;margin-top:6px
+}
+.r-badges{display:flex;gap:3px;flex-wrap:wrap}
 
 .badge{
   font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;
@@ -132,14 +135,16 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .badge.hcommons       {border-color:#408850;         color:#70c888}
 .badge.europepmc      {border-color:#507888;         color:#88c0d8}
 
-.btn-add{
-  position:absolute;top:10px;right:10px;
-  width:24px;height:24px;border-radius:3px;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--bg3);border:1px solid var(--border);
-  color:var(--amber);font-size:16px;cursor:pointer;
+.r-acts{display:flex;gap:4px;flex-shrink:0}
+.r-btn{
+  background:var(--bg2);border:1px solid var(--border);
+  color:var(--dim);font-family:var(--font-m);font-size:9px;
+  padding:2px 6px;border-radius:2px;cursor:pointer;
+  text-transform:uppercase;letter-spacing:.05em;transition:all .14s
 }
-.btn-add:hover{background:var(--amber);color:#000;border-color:var(--amber)}
+.r-btn.add{color:var(--amber);border-color:rgba(200,135,42,.4)}
+.r-btn.add:hover{background:var(--amber);color:#000;border-color:var(--amber)}
+.r-btn.new:hover{border-color:var(--crimson);color:#e06060}
 
 .sb-placeholder{
   padding:28px 14px;text-align:center;color:var(--dim)
@@ -488,12 +493,11 @@ const S = {
   g: null,
   selId: null,
   maxDepth: 0,
-  // Selection & Path Plotting
   exportSet: new Set(),
-  plottedEdges: new Set(), // "sourceId->targetId"
+  plottedEdges: new Set(),
   selectMode: false,
   pathStart: null,
-  exportScope: 'all', // 'selected' | 'all'
+  exportScope: 'all',
 };
 let _results = [];
 
@@ -884,7 +888,6 @@ async function enrichOA(node) {
 // ── PATH PLOTTING & SELECTION ────────────────────────────
 
 function bfsPath(startId, endId, mode) {
-  // mode: 'forward' (src->tgt), 'backward' (tgt->src), 'undirected'
   const adj = new Map();
   const push = (u, v, edgeKey) => {
     if (!adj.has(u)) adj.set(u, []);
@@ -1068,10 +1071,24 @@ function addEdge(src, tgt) {
   }
 }
 
+function linkKnownReferences() {
+  const byOA = new Map();
+  for (const n of S.nodes.values()) {
+    if (n.openAlexId) byOA.set(n.openAlexId, n.id);
+  }
+  for (const n of S.nodes.values()) {
+    if (!n.referencedOA?.length) continue;
+    for (const refOA of n.referencedOA) {
+      const tgtId = byOA.get(refOA);
+      if (tgtId && tgtId !== n.id) addEdge(n.id, tgtId);
+    }
+  }
+}
+
 const DEPTH_COLORS = ['#b83030', '#c8872a', '#267a6e', '#7a4ab0', '#3a7a2a', '#8a3a5a'];
 const getRadius = n => n.depth === 0 ? 22 : 9 + Math.min(Math.sqrt(n.citationCount || 0) * 1.1, 26);
 
-function renderGraph() {
+function renderGraph(isIncremental = false) {
   const g = S.g;
   g.selectAll('*').remove();
   const nodes = Array.from(S.nodes.values());
@@ -1095,9 +1112,14 @@ function renderGraph() {
       return (s?.depth === 0 || t?.depth === 0) ? 135 : 85;
     }).strength(0.45))
     .force('charge', d3.forceManyBody().strength(-240).distanceMax(450))
-    .force('center', d3.forceCenter(W / 2, H / 2))
     .force('collide', d3.forceCollide(d => getRadius(d) + 10))
-    .alphaDecay(0.025);
+    .alphaDecay(0.028);
+
+  if (!isIncremental) {
+    S.sim.force('center', d3.forceCenter(W / 2, H / 2));
+  } else {
+    S.sim.alpha(0.45);
+  }
 
   const link = g.append('g').selectAll('line').data(edges).enter()
     .append('line').attr('class', 'link').attr('marker-end', 'url(#arr)');
@@ -1124,7 +1146,6 @@ function renderGraph() {
     })
     .on('mouseover', showTip).on('mousemove', moveTip).on('mouseout', hideTip);
 
-  // Selection / Path halo ring
   node.append('circle')
     .attr('class', 'sel-ring')
     .attr('r', d => getRadius(d) + 6)
@@ -1209,33 +1230,50 @@ function showResults(results) {
   }
   container.innerHTML = results.map((r, i) => `
     <div class="r-item" data-idx="${i}">
-      <button class="btn-add" title="Merge into current view" data-add="${i}">+</button>
       <div class="r-title">${esc(r.title)}</div>
       <div class="r-meta">${r.authors ? esc(r.authors) + ' · ' : ''}${r.year || '?'}${r.citationCount ? ` · ${r.citationCount.toLocaleString()} cit.` : ''}</div>
-      <div class="r-badges">${(r.sources || []).map(s => `<span class="badge ${s}">${SNAME[s] || s}</span>`).join('')}</div>
+      <div class="r-foot">
+        <div class="r-badges">${(r.sources || []).map(s => `<span class="badge ${s}">${SNAME[s] || s}</span>`).join('')}</div>
+        <div class="r-acts">
+          <button class="r-btn add" title="Merge into current graph" data-add="${i}">+ Add</button>
+          <button class="r-btn new" title="Start a brand-new graph from this paper" data-new="${i}">↻ New</button>
+        </div>
+      </div>
     </div>`).join('');
 
+  // Safe default: if a graph already exists, clicking the card merges instead of wiping selections
   container.querySelectorAll('.r-item').forEach(el => {
-    el.onclick = () => pickResult(Number(el.dataset.idx), true);
+    el.onclick = () => pickResult(Number(el.dataset.idx), S.nodes.size === 0);
   });
-  container.querySelectorAll('.btn-add').forEach(btn => {
+  container.querySelectorAll('[data-add]').forEach(btn => {
     btn.onclick = (e) => { e.stopPropagation(); pickResult(Number(btn.dataset.add), false); };
+  });
+  container.querySelectorAll('[data-new]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (S.nodes.size > 0 && (S.exportSet.size > 0 || S.nodes.size > 1)) {
+        if (!confirm('Start a new graph? This will clear your current graph and selected nodes.')) return;
+      }
+      pickResult(Number(btn.dataset.new), true);
+    };
   });
 }
 
-async function pickResult(i, shouldClear = true) {
+async function pickResult(i, shouldClear = (S.nodes.size === 0)) {
   const paper = { ..._results[i] };
+  const hadNodes = !shouldClear && S.nodes.size > 0;
+
   if (shouldClear) {
     S.nodes.clear(); S.edges.length = 0; S.maxDepth = 0;
     S.exportSet.clear(); S.plottedEdges.clear(); cancelPathMode();
     closeDetail();
   }
 
-  showLoad(shouldClear ? 'Building citation wyrm…' : 'Merging into graph…');
+  showLoad(shouldClear ? 'Building citation wyrm…' : 'Adding paper to graph…');
   try {
     await enrichOA(paper);
     const id = addNode(paper, 0);
-    if (shouldClear) S.rootId = id;
+    if (shouldClear || !S.rootId) S.rootId = id;
     const nodeRef = S.nodes.get(id);
 
     if (!nodeRef.expandedCiters) {
@@ -1247,7 +1285,8 @@ async function pickResult(i, shouldClear = true) {
       });
     }
 
-    renderGraph();
+    linkKnownReferences();
+    renderGraph(hadNodes);
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
@@ -1265,8 +1304,9 @@ async function expandCiters(id) {
       const cId = addNode(c, nd.depth + 1);
       addEdge(cId, id);
     });
+    linkKnownReferences();
     toast(`Added ${S.nodes.size - before} citing works`);
-    renderGraph();
+    renderGraph(true);
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
@@ -1284,8 +1324,9 @@ async function expandRefs(id) {
       const rId = addNode(r, nd.depth + 1);
       addEdge(id, rId);
     });
+    linkKnownReferences();
     toast(`Added ${S.nodes.size - before} referenced works`);
-    renderGraph();
+    renderGraph(true);
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
