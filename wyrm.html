@@ -128,7 +128,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .badge.semanticscholar{border-color:#7040b0;         color:#a880e8}
 .badge.arxiv          {border-color:#9a401a;         color:#e87050}
 .badge.crossref       {border-color:#405090;         color:#8098d8}
-.badge.hcommons       {border-color:#408850;         color:#70c888}
+.badge.europepmc      {border-color:#408850;         color:#70c888}
 
 .btn-add{
   position:absolute;top:10px;right:10px;
@@ -147,16 +147,26 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   font-style:italic;line-height:1.65;opacity:.7
 }
 
-/* ── SETTINGS MODAL ────────────────────────────────────── */
-#settings-modal{
+/* ── MODALS ─────────────────────────────────────────────── */
+.modal{
   position:fixed;top:60px;right:20px;
   background:var(--bg2);border:1px solid var(--amber);
-  padding:15px;display:none;z-index:100;
-  box-shadow:0 10px 30px rgba(0,0,0,0.8);width:280px
+  padding:16px;display:none;z-index:100;
+  box-shadow:0 12px 36px rgba(0,0,0,0.85);width:320px
 }
-.set-label{font-size:9px;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
-.set-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px;font-family:var(--font-m);font-size:12px;margin-bottom:10px;outline:none}
-.set-hint{font-size:10px;color:var(--dim);line-height:1.4;margin-bottom:12px}
+.modal.open{display:block}
+#export-modal{width:410px;right:90px}
+.set-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:8px}
+.set-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 9px;font-family:var(--font-m);font-size:12px;margin-bottom:10px;outline:none}
+.set-input:focus{border-color:var(--amber)}
+.set-hint{font-size:10px;color:var(--dim);line-height:1.45;margin-bottom:12px}
+.exp-group{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.exp-preview{
+  background:var(--bg);border:1px solid var(--border);
+  padding:9px;font-size:10px;color:var(--dim);
+  max-height:150px;overflow:auto;white-space:pre-wrap;
+  line-height:1.45;margin-bottom:12px
+}
 
 /* ── GRAPH AREA ─────────────────────────────────────────── */
 #graph{flex:1;position:relative;overflow:hidden}
@@ -196,7 +206,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
 /* ── DETAIL PANEL ───────────────────────────────────────── */
 #detail{
-  position:absolute;right:0;top:0;bottom:0;width:330px;
+  position:absolute;right:0;top:0;bottom:0;width:340px;
   background:var(--bg2);border-left:1px solid var(--border);
   transform:translateX(100%);transition:transform .22s ease;
   overflow-y:auto;z-index:10
@@ -224,9 +234,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   font-size:8.5px;letter-spacing:.13em;
   text-transform:uppercase;color:var(--amber);margin-bottom:3px
 }
-.d-val{font-size:12px;color:var(--text);line-height:1.5}
+.d-val{font-size:12px;color:var(--text);line-height:1.5;word-break:break-word}
 .d-val a{color:var(--teal-hi);text-decoration:none}
 .d-val a:hover{text-decoration:underline}
+.d-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.d-tag{font-size:9.5px;padding:2px 6px;background:var(--bg3);border:1px solid var(--border);color:var(--dim)}
 .d-acts{margin-top:14px;display:flex;flex-direction:column;gap:7px}
 
 /* ── STATS BAR ──────────────────────────────────────────── */
@@ -258,7 +270,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 #tip{
   position:absolute;
   background:var(--bg2);border:1px solid var(--amber);
-  padding:7px 11px;font-size:11.5px;max-width:250px;
+  padding:7px 11px;font-size:11.5px;max-width:260px;
   pointer-events:none;opacity:0;transition:opacity .14s;
   z-index:50;line-height:1.45
 }
@@ -275,7 +287,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 #toast.on{opacity:1}
 
 /* ── D3 ELEMENTS ────────────────────────────────────────── */
-.link{stroke:#1c2730;stroke-opacity:.7;fill:none;stroke-width:1.2}
+.link{stroke:#243340;stroke-opacity:.75;fill:none;stroke-width:1.2}
 .node circle{cursor:pointer}
 .node text{
   font-family:var(--font-m);font-size:9px;
@@ -287,7 +299,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 /* legend */
 #legend{
   position:absolute;top:12px;left:12px;
-  background:rgba(13,18,25,.8);backdrop-filter:blur(4px);
+  background:rgba(13,18,25,.85);backdrop-filter:blur(4px);
   border:1px solid var(--border);padding:8px 11px;
   font-size:10px;color:var(--dim);
   display:none;flex-direction:column;gap:5px;z-index:5
@@ -325,18 +337,34 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   </div>
 </div>
 
-<div id="settings-modal">
-  <div class="set-label">Semantic Scholar API Key</div>
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" class="modal">
+  <div class="set-label">Semantic Scholar API Key (Optional)</div>
   <input type="password" id="s2-key" class="set-input" placeholder="Paste Key Here">
-  <div class="set-hint">Reduces 429 rate-limit errors. You can get a free key at semanticscholar.org.</div>
-  <button class="btn btn-p" style="width:100%" onclick="document.getElementById('settings-modal').style.display='none'">Close</button>
+  <div class="set-hint">Reduces 429 rate-limit errors. Direct browser queries are attempted first before falling back to CORS proxy.</div>
+  <button class="btn btn-p" style="width:100%" onclick="toggleModal('settings-modal', false)">Close</button>
+</div>
+
+<!-- EXPORT MODAL -->
+<div id="export-modal" class="modal">
+  <div class="set-label">Export Citation Network</div>
+  <div class="set-label" style="color:var(--dim);margin-top:4px">Extra Obsidian Tags (comma-separated)</div>
+  <input type="text" id="exp-tags" class="set-input" placeholder="e.g. literature-note, wyrm" value="">
+  <div class="set-label" style="color:var(--dim)">Note Card Preview (First Paper)</div>
+  <pre id="exp-preview" class="exp-preview"></pre>
+  <div class="exp-group">
+    <button class="btn btn-p" id="exp-zip-btn">↓ Export Obsidian Note Cards (.zip)</button>
+    <button class="btn" id="exp-md-btn">↓ Export Combined Note Cards (.md)</button>
+    <button class="btn" id="exp-csv-btn">↓ Export Graph CSVs (Nodes &amp; Edges)</button>
+  </div>
+  <button class="btn" style="width:100%" onclick="toggleModal('export-modal', false)">Close</button>
 </div>
 
 <div id="app">
   <div id="sidebar">
     <div id="sb-head"><span id="sb-lbl">Search Results</span><span id="sb-cnt"></span></div>
     <div id="results">
-      <div class="sb-placeholder"><p>Search for a paper to trace its citation ancestry.</p></div>
+      <div class="sb-placeholder"><p>Search for a paper to trace its citations and ancestry.</p></div>
     </div>
   </div>
 
@@ -357,10 +385,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
       <div id="d-body"></div>
     </div>
     <div id="legend">
-      <div class="leg-row"><div class="leg-dot" style="background:#b83030"></div><span>Root Paper</span></div>
+      <div class="leg-row"><div class="leg-dot" style="background:#b83030"></div><span>Root Paper (Depth 0)</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#c8872a"></div><span>Depth 1</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#267a6e"></div><span>Depth 2</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#7a4ab0"></div><span>Depth 3+</span></div>
+      <div class="leg-row" style="margin-top:3px;font-size:9px;opacity:.8">Arrow: citing → cited</div>
     </div>
     <div id="stats">
       <span>Nodes: <span class="sv" id="st-n">0</span></span>
@@ -368,9 +397,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
       <span>Max depth: <span class="sv" id="st-d">0</span></span>
     </div>
     <div id="zctrl">
-      <button class="zbtn" id="z-in">+</button>
-      <button class="zbtn" id="z-out">−</button>
-      <button class="zbtn" id="z-fit">⊡</button>
+      <button class="zbtn" id="z-in" title="Zoom In">+</button>
+      <button class="zbtn" id="z-out" title="Zoom Out">−</button>
+      <button class="zbtn" id="z-fit" title="Fit Graph">⊡</button>
     </div>
     <div id="tip"></div>
     <div id="toast"></div>
@@ -384,14 +413,15 @@ const CFG = {
   SS:   'https://api.semanticscholar.org/graph/v1',
   AX:   'https://export.arxiv.org/api',
   CR:   'https://api.crossref.org',
-  HC:   'https://hcommons.org/wp-json/wp/v2',
+  EPMC: 'https://www.ebi.ac.uk/europepmc/webservices/rest',
+  OC:   'https://opencitations.net/index/api/v1',
   PROXY: 'https://corsproxy.io/?',
   MAIL: 'wyrm-explorer@example.com',
-  MAX_CITERS: 80,
+  MAX_CITERS: 60,
 };
 
 const SNAME = {
-  openalex:'OA', semanticscholar:'S2', arxiv:'arXiv', crossref:'CR', hcommons:'HC'
+  openalex:'OA', semanticscholar:'S2', arxiv:'arXiv', crossref:'CR', europepmc:'EPMC'
 };
 
 const S = {
@@ -413,9 +443,9 @@ async function jfetch(url, useProxy = false, retry = 0) {
   const isS2 = url.includes('semanticscholar.org');
   const finalUrl = useProxy ? CFG.PROXY + encodeURIComponent(url) : url;
   const headers = { 'Accept': 'application/json' };
-  
-  const s2Key = document.getElementById('s2-key').value;
-  if (isS2 && s2Key) headers['x-api-key'] = s2Key;
+
+  const s2Key = document.getElementById('s2-key').value.trim();
+  if (isS2 && s2Key && !useProxy) headers['x-api-key'] = s2Key;
 
   try {
     const r = await fetch(finalUrl, { headers });
@@ -426,24 +456,40 @@ async function jfetch(url, useProxy = false, retry = 0) {
     if (!r.ok) throw new Error(r.status);
     return await r.json();
   } catch (e) {
-    if (isS2) toast("Semantic Scholar rate limit hit.");
+    // If direct S2 fails (CORS), fallback to proxy only if no private key was attached
+    if (isS2 && !useProxy && !s2Key) {
+      return jfetch(url, true, retry);
+    }
     throw e;
   }
 }
 
+function cleanDoi(doi) {
+  if (!doi) return null;
+  return doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim().toLowerCase();
+}
+
 function normalOA(w) {
+  const topics = (w.topics && w.topics.length ? w.topics : w.concepts || [])
+    .slice(0, 4)
+    .map(t => t.display_name)
+    .filter(Boolean);
+
   return {
-    id:           'oa:' + w.id.replace('https://openalex.org/',''),
-    openAlexId:   w.id.replace('https://openalex.org/',''),
-    title:        w.title || '(Untitled)',
-    authors:      (w.authorships||[]).slice(0,4).map(a=>a.author?.display_name).filter(Boolean).join(', '),
-    year:         w.publication_year || null,
-    doi:          w.doi ? w.doi.replace('https://doi.org/','') : null,
-    citationCount:w.cited_by_count || 0,
-    source:       'openalex',
-    sources:      ['openalex'],
-    venue:        w.primary_location?.source?.display_name || null,
-    abstract:     w.abstract_inverted_index ? invertedToText(w.abstract_inverted_index) : null,
+    id:            'oa:' + w.id.replace('https://openalex.org/', ''),
+    openAlexId:    w.id.replace('https://openalex.org/', ''),
+    title:         w.title || '(Untitled)',
+    authors:       (w.authorships || []).slice(0, 6).map(a => a.author?.display_name).filter(Boolean).join(', '),
+    year:          w.publication_year || null,
+    pubDate:       w.publication_date || null,
+    doi:           cleanDoi(w.doi),
+    citationCount: w.cited_by_count || 0,
+    source:        'openalex',
+    sources:       ['openalex'],
+    venue:         w.primary_location?.source?.display_name || null,
+    abstract:      w.abstract_inverted_index ? invertedToText(w.abstract_inverted_index) : null,
+    tags:          topics,
+    referencedOA:  (w.referenced_works || []).map(r => r.replace('https://openalex.org/', '')),
   };
 }
 
@@ -452,7 +498,7 @@ function invertedToText(inv) {
   const pairs = [];
   for (const [word, positions] of Object.entries(inv))
     for (const pos of positions) pairs.push([pos, word]);
-  return pairs.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join(' ');
+  return pairs.sort((a, b) => a[0] - b[0]).map(p => p[1]).join(' ');
 }
 
 // ── SEARCH LOGIC ──────────────────────────────────────────
@@ -460,22 +506,28 @@ function invertedToText(inv) {
 async function searchOA(q) {
   try {
     const d = await jfetch(`${CFG.OA}/works?search=${enc(q)}&per-page=12&mailto=${CFG.MAIL}`);
-    return (d.results||[]).map(normalOA);
+    return (d.results || []).map(normalOA);
   } catch { return []; }
 }
 
 async function searchSS(q) {
   try {
-    const d = await jfetch(`${CFG.SS}/paper/search?query=${enc(q)}&limit=10&fields=paperId,title,authors,year,citationCount,externalIds,venue`, true);
-    return (d.data||[]).map(p=>({
-      id:'ss:'+p.paperId, ssId:p.paperId,
-      title:p.title||'(Untitled)',
-      authors:(p.authors||[]).slice(0,4).map(a=>a.name).join(', '),
-      year:p.year, doi:p.externalIds?.DOI||null,
-      arxivId:p.externalIds?.ArXiv||null,
-      citationCount:p.citationCount||0,
-      source:'semanticscholar', sources:['semanticscholar'],
-      venue:p.venue||null,
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,abstract';
+    const d = await jfetch(`${CFG.SS}/paper/search?query=${enc(q)}&limit=10&fields=${fields}`);
+    return (d.data || []).map(p => ({
+      id: 'ss:' + p.paperId,
+      ssId: p.paperId,
+      title: p.title || '(Untitled)',
+      authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
+      year: p.year || null,
+      doi: cleanDoi(p.externalIds?.DOI),
+      arxivId: p.externalIds?.ArXiv || null,
+      citationCount: p.citationCount || 0,
+      source: 'semanticscholar',
+      sources: ['semanticscholar'],
+      venue: p.venue || null,
+      abstract: p.abstract || null,
+      tags: p.fieldsOfStudy || [],
     }));
   } catch { return []; }
 }
@@ -483,18 +535,26 @@ async function searchSS(q) {
 async function searchAX(q) {
   try {
     const url = `${CFG.AX}/query?search_query=all:${enc(q)}&max_results=7&sortBy=relevance`;
-    const txt = await fetch(CFG.PROXY + encodeURIComponent(url)).then(r=>r.text());
-    const xml = new DOMParser().parseFromString(txt,'application/xml');
-    return Array.from(xml.querySelectorAll('entry')).map(e=>{
-      const rawId = e.querySelector('id')?.textContent||'';
+    const txt = await fetch(CFG.PROXY + encodeURIComponent(url)).then(r => r.text());
+    const xml = new DOMParser().parseFromString(txt, 'application/xml');
+    return Array.from(xml.querySelectorAll('entry')).map(e => {
+      const rawId = e.querySelector('id')?.textContent || '';
       const arxivId = rawId.includes('/abs/') ? rawId.split('/abs/').pop() : rawId;
+      const cats = Array.from(e.querySelectorAll('category')).slice(0, 3).map(c => c.getAttribute('term')).filter(Boolean);
+      const pub = e.querySelector('published')?.textContent || '';
       return {
-        id:'ax:'+arxivId, arxivId,
-        title:e.querySelector('title')?.textContent?.trim()||'(Untitled)',
-        authors:Array.from(e.querySelectorAll('author name')).slice(0,4).map(n=>n.textContent).join(', '),
-        year:(e.querySelector('published')?.textContent||'').slice(0,4),
-        source:'arxiv', sources:['arxiv'], venue:'arXiv',
-        abstract:e.querySelector('summary')?.textContent?.trim()||'',
+        id: 'ax:' + arxivId,
+        arxivId,
+        title: (e.querySelector('title')?.textContent || '(Untitled)').replace(/\s+/g, ' ').trim(),
+        authors: Array.from(e.querySelectorAll('author name')).slice(0, 6).map(n => n.textContent).join(', '),
+        year: pub ? Number(pub.slice(0, 4)) || null : null,
+        pubDate: pub ? pub.slice(0, 10) : null,
+        citationCount: 0,
+        source: 'arxiv',
+        sources: ['arxiv'],
+        venue: 'arXiv',
+        abstract: e.querySelector('summary')?.textContent?.replace(/\s+/g, ' ').trim() || '',
+        tags: cats,
       };
     });
   } catch { return []; }
@@ -502,143 +562,281 @@ async function searchAX(q) {
 
 async function searchCR(q) {
   try {
-    const d = await jfetch(`${CFG.CR}/works?query=${enc(q)}&rows=7`);
-    return (d.message?.items||[]).map(w=>({
-      id:'cr:'+(w.DOI||Math.random()),
-      doi:w.DOI||null,
-      title:Array.isArray(w.title)?w.title[0]:(w.title||'(Untitled)'),
-      authors:(w.author||[]).slice(0,4).map(a=>[a.given,a.family].filter(Boolean).join(' ')).join(', '),
-      year:w.published?.['date-parts']?.[0]?.[0]||null,
-      citationCount:w['is-referenced-by-count']||0,
-      source:'crossref', sources:['crossref'],
+    const d = await jfetch(`${CFG.CR}/works?query=${enc(q)}&rows=7&mailto=${CFG.MAIL}`);
+    return (d.message?.items || []).map(w => ({
+      id: 'cr:' + (w.DOI || Math.random()),
+      doi: cleanDoi(w.DOI),
+      title: Array.isArray(w.title) ? w.title[0] : (w.title || '(Untitled)'),
+      authors: (w.author || []).slice(0, 6).map(a => [a.given, a.family].filter(Boolean).join(' ')).join(', '),
+      year: w.published?.['date-parts']?.[0]?.[0] || null,
+      citationCount: w['is-referenced-by-count'] || 0,
+      source: 'crossref',
+      sources: ['crossref'],
+      venue: Array.isArray(w['container-title']) ? w['container-title'][0] : null,
+      tags: (w.subject || []).slice(0, 3),
     }));
   } catch { return []; }
 }
 
-async function searchHC(q) {
+async function searchEPMC(q) {
   try {
-    const d = await jfetch(`${CFG.HC}/posts?search=${enc(q)}&per_page=5`, true);
-    return (d||[]).map(p=>({
-      id:'hc:'+p.id, title:p.title?.rendered||'(Untitled)',
-      authors:'', year:p.date?new Date(p.date).getFullYear():null,
-      source:'hcommons', sources:['hcommons'], venue:'Humanities Commons',
+    const d = await jfetch(`${CFG.EPMC}/search?query=${enc(q)}&format=json&pageSize=6&resultType=core`);
+    return (d.resultList?.result || []).map(p => ({
+      id: 'epmc:' + (p.id || Math.random()),
+      doi: cleanDoi(p.doi),
+      title: p.title || '(Untitled)',
+      authors: p.authorString || '',
+      year: p.pubYear ? Number(p.pubYear) : null,
+      citationCount: p.citedByCount || 0,
+      source: 'europepmc',
+      sources: ['europepmc'],
+      venue: p.journalTitle || null,
+      abstract: p.abstractText ? p.abstractText.replace(/<[^>]+>/g, '') : null,
+      tags: (p.meshHeadingList?.meshHeading || []).slice(0, 3).map(m => m.descriptorName).filter(Boolean),
     }));
   } catch { return []; }
+}
+
+const normTitle = t => (t || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
+
+function mergeNodeData(target, incoming) {
+  target.sources = target.sources || [target.source];
+  (incoming.sources || [incoming.source]).forEach(s => {
+    if (s && !target.sources.includes(s)) target.sources.push(s);
+  });
+  if ((incoming.citationCount || 0) > (target.citationCount || 0)) target.citationCount = incoming.citationCount;
+  if (incoming.openAlexId && !target.openAlexId) target.openAlexId = incoming.openAlexId;
+  if (incoming.ssId && !target.ssId) target.ssId = incoming.ssId;
+  if (incoming.arxivId && !target.arxivId) target.arxivId = incoming.arxivId;
+  if (incoming.doi && !target.doi) target.doi = incoming.doi;
+  if (incoming.abstract && !target.abstract) target.abstract = incoming.abstract;
+  if (incoming.venue && !target.venue) target.venue = incoming.venue;
+  if (incoming.pubDate && !target.pubDate) target.pubDate = incoming.pubDate;
+  if (incoming.referencedOA?.length && !target.referencedOA?.length) target.referencedOA = incoming.referencedOA;
+  const mergedTags = new Set([...(target.tags || []), ...(incoming.tags || [])]);
+  target.tags = Array.from(mergedTags).slice(0, 6);
 }
 
 function mergeResults(arrays) {
-  const byDoi  = new Map();
-  const byTitle= new Map();
-  const out    = [];
-  const normTitle = t => t.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,60);
+  const byDoi = new Map();
+  const byTitle = new Map();
+  const out = [];
 
   for (const arr of arrays) {
     for (const item of arr) {
-      let existing = (item.doi ? byDoi.get(item.doi) : null) || byTitle.get(normTitle(item.title||''));
+      const key = normTitle(item.title);
+      const existing = (item.doi ? byDoi.get(item.doi) : null) || (key ? byTitle.get(key) : null);
       if (existing) {
-        if(!existing.sources) existing.sources = [existing.source];
-        (item.sources||[item.source]).forEach(s => { if(!existing.sources.includes(s)) existing.sources.push(s); });
-        if ((item.citationCount||0) > existing.citationCount) existing.citationCount = item.citationCount;
-        if (item.openAlexId && !existing.openAlexId) existing.openAlexId = item.openAlexId;
-        if (item.ssId && !existing.ssId) existing.ssId = item.ssId;
-        if (item.arxivId && !existing.arxivId) existing.arxivId = item.arxivId;
-        if (item.abstract && !existing.abstract) existing.abstract = item.abstract;
+        mergeNodeData(existing, item);
       } else {
         item.sources = item.sources || [item.source];
+        item.tags = item.tags || [];
+        item.citationCount = item.citationCount || 0;
         out.push(item);
         if (item.doi) byDoi.set(item.doi, item);
-        byTitle.set(normTitle(item.title||''), item);
+        if (key) byTitle.set(key, item);
       }
     }
   }
-  return out.sort((a,b)=>(b.citationCount||0)-(a.citationCount||0));
+  return out.sort((a, b) => (b.citationCount || 0) - (a.citationCount || 0));
 }
 
-// ── CITATIONS ────────────────────────────────────────────
+// ── CITATIONS & REFERENCES ────────────────────────────────
 
 async function getCitedBy(node) {
   const tasks = [];
   if (node.openAlexId) {
-    tasks.push(jfetch(`${CFG.OA}/works?filter=cites:${node.openAlexId}&per-page=${CFG.MAX_CITERS}&mailto=${CFG.MAIL}`)
-      .then(d => (d.results||[]).map(normalOA)).catch(()=>[]));
+    tasks.push(
+      jfetch(`${CFG.OA}/works?filter=cites:${node.openAlexId}&per-page=${CFG.MAX_CITERS}&mailto=${CFG.MAIL}`)
+        .then(d => (d.results || []).map(normalOA)).catch(() => [])
+    );
   }
   const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
   if (ssTarget) {
-    tasks.push(jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/citations?fields=paperId,title,authors,year,citationCount,externalIds,venue&limit=80`, true)
-      .then(d => (d.data||[]).map(({citingPaper:p})=>({
-        id:'ss:'+p.paperId, ssId:p.paperId,
-        title:p.title||'(Untitled)',
-        authors:(p.authors||[]).slice(0,4).map(a=>a.name).join(', '),
-        year:p.year, doi:p.externalIds?.DOI||null,
-        arxivId:p.externalIds?.ArXiv||null,
-        citationCount:p.citationCount||0,
-        source:'semanticscholar', sources:['semanticscholar'],
-        venue:p.venue||null,
-      }))).catch(()=>[]));
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy';
+    tasks.push(
+      jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/citations?fields=${fields}&limit=60`)
+        .then(d => (d.data || []).filter(x => x.citingPaper).map(({ citingPaper: p }) => ({
+          id: 'ss:' + p.paperId, ssId: p.paperId,
+          title: p.title || '(Untitled)',
+          authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
+          year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
+          arxivId: p.externalIds?.ArXiv || null,
+          citationCount: p.citationCount || 0,
+          source: 'semanticscholar', sources: ['semanticscholar'],
+          venue: p.venue || null, tags: p.fieldsOfStudy || [],
+        }))).catch(() => [])
+    );
   }
   const results = await Promise.allSettled(tasks);
-  return mergeResults(results.map(r => r.status==='fulfilled' ? r.value : []));
+  return mergeResults(results.map(r => r.status === 'fulfilled' ? r.value : []));
 }
 
-async function resolveOAId(node) {
-  if (node.openAlexId) return node.openAlexId;
-  if (!node.doi) return null;
+async function getReferences(node) {
+  const tasks = [];
+  if (node.referencedOA?.length) {
+    const batch = node.referencedOA.slice(0, 40).join('|');
+    tasks.push(
+      jfetch(`${CFG.OA}/works?filter=openalex:${batch}&per-page=40&mailto=${CFG.MAIL}`)
+        .then(d => (d.results || []).map(normalOA)).catch(() => [])
+    );
+  }
+  const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
+  if (ssTarget) {
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy';
+    tasks.push(
+      jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/references?fields=${fields}&limit=50`)
+        .then(d => (d.data || []).filter(x => x.citedPaper?.paperId).map(({ citedPaper: p }) => ({
+          id: 'ss:' + p.paperId, ssId: p.paperId,
+          title: p.title || '(Untitled)',
+          authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
+          year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
+          arxivId: p.externalIds?.ArXiv || null,
+          citationCount: p.citationCount || 0,
+          source: 'semanticscholar', sources: ['semanticscholar'],
+          venue: p.venue || null, tags: p.fieldsOfStudy || [],
+        }))).catch(() => [])
+    );
+  }
+  const results = await Promise.allSettled(tasks);
+  return mergeResults(results.map(r => r.status === 'fulfilled' ? r.value : []));
+}
+
+async function enrichOA(node) {
+  if (node.openAlexId && node.referencedOA) return node;
+  let url = null;
+  if (node.openAlexId) url = `${CFG.OA}/works/${node.openAlexId}?mailto=${CFG.MAIL}`;
+  else if (node.doi) url = `${CFG.OA}/works/https://doi.org/${node.doi}?mailto=${CFG.MAIL}`;
+  if (!url) return node;
   try {
-    const d = await jfetch(`${CFG.OA}/works/https://doi.org/${node.doi}?select=id&mailto=${CFG.MAIL}`);
-    return d.id?.replace('https://openalex.org/','') || null;
-  } catch { return null; }
+    const w = await jfetch(url);
+    const oa = normalOA(w);
+    mergeNodeData(node, oa);
+  } catch {}
+  return node;
 }
 
 // ── GRAPH LOGIC ──────────────────────────────────────────
 
+function findExistingNode(data) {
+  if (S.nodes.has(data.id)) return S.nodes.get(data.id);
+  const key = normTitle(data.title);
+  for (const n of S.nodes.values()) {
+    if (data.doi && n.doi && data.doi === n.doi) return n;
+    if (key && normTitle(n.title) === key) return n;
+  }
+  return null;
+}
+
 function addNode(data, depth) {
-  if (S.nodes.has(data.id)) return;
-  S.nodes.set(data.id, {...data, depth, expanded:false});
+  const existing = findExistingNode(data);
+  if (existing) {
+    mergeNodeData(existing, data);
+    if (depth < existing.depth) existing.depth = depth;
+    return existing.id;
+  }
+  S.nodes.set(data.id, { ...data, depth, expandedCiters: false, expandedRefs: false });
   if (depth > S.maxDepth) S.maxDepth = depth;
+  return data.id;
 }
 
 function addEdge(src, tgt) {
-  if (!S.edges.some(e=>e.source===src&&e.target===tgt)) S.edges.push({source:src, target:tgt});
+  if (!src || !tgt || src === tgt) return;
+  if (!S.edges.some(e => e.source === src && e.target === tgt)) {
+    S.edges.push({ source: src, target: tgt });
+  }
 }
 
-const DEPTH_COLORS = ['#b83030','#c8872a','#267a6e','#7a4ab0','#3a7a2a','#8a3a5a'];
-// const getRadius = n => n.depth===0 ? 18 : 7 + Math.min(Math.sqrt(n.citationCount||0)*0.55, 10);
-const getRadius = n => n.depth===0 ? 25 : 10 + Math.min(Math.sqrt(n.citationCount||0)*1.2, 30);
-
+const DEPTH_COLORS = ['#b83030', '#c8872a', '#267a6e', '#7a4ab0', '#3a7a2a', '#8a3a5a'];
+const getRadius = n => n.depth === 0 ? 22 : 9 + Math.min(Math.sqrt(n.citationCount || 0) * 1.1, 26);
 
 function renderGraph() {
-  const g = S.g; g.selectAll('*').remove();
+  const g = S.g;
+  g.selectAll('*').remove();
   const nodes = Array.from(S.nodes.values());
-  const edges = S.edges.map(e=>({...e}));
-  if (nodes.length===0) { updateStats(); return; }
-  document.getElementById('empty').style.opacity='0';
+  const edges = S.edges.map(e => ({ ...e }));
 
-  const W = document.getElementById('gsvg').clientWidth, H = document.getElementById('gsvg').clientHeight;
+  if (nodes.length === 0) {
+    document.getElementById('empty').style.opacity = '1';
+    updateStats();
+    return;
+  }
+  document.getElementById('empty').style.opacity = '0';
+
+  const W = document.getElementById('gsvg').clientWidth;
+  const H = document.getElementById('gsvg').clientHeight;
   if (S.sim) S.sim.stop();
-  S.sim = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(edges).id(d=>d.id).distance(d=>S.nodes.get(d.source.id||d.source)?.depth===0?130:75).strength(0.45))
-    .force('charge', d3.forceManyBody().strength(-220).distanceMax(420))
-    .force('center', d3.forceCenter(W/2, H/2))
-    .force('collide', d3.forceCollide(d=>getRadius(d)+9))
-    .alphaDecay(0.022);
 
-  const link = g.append('g').selectAll('line').data(edges).enter().append('line').attr('class','link').attr('marker-end','url(#arr)');
-  const node = g.append('g').selectAll('g').data(nodes, d=>d.id).enter().append('g').attr('class','node')
-    .call(d3.drag().on('start',(e,d)=>{if(!e.active)S.sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',(e,d)=>{if(!e.active)S.sim.alphaTarget(0);d.fx=null;d.fy=null}))
-    .on('click', (e,d)=>{ e.stopPropagation(); selectNode(d.id); })
+  S.sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(edges).id(d => d.id).distance(d => {
+      const s = S.nodes.get(d.source.id || d.source);
+      const t = S.nodes.get(d.target.id || d.target);
+      return (s?.depth === 0 || t?.depth === 0) ? 135 : 85;
+    }).strength(0.45))
+    .force('charge', d3.forceManyBody().strength(-240).distanceMax(450))
+    .force('center', d3.forceCenter(W / 2, H / 2))
+    .force('collide', d3.forceCollide(d => getRadius(d) + 10))
+    .alphaDecay(0.025);
+
+  const link = g.append('g').selectAll('line').data(edges).enter()
+    .append('line').attr('class', 'link').attr('marker-end', 'url(#arr)');
+
+  const node = g.append('g').selectAll('g').data(nodes, d => d.id).enter()
+    .append('g').attr('class', 'node')
+    .call(d3.drag()
+      .on('start', (e, d) => { if (!e.active) S.sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+      .on('end', (e, d) => { if (!e.active) S.sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+    .on('click', (e, d) => { e.stopPropagation(); selectNode(d.id); })
     .on('mouseover', showTip).on('mousemove', moveTip).on('mouseout', hideTip);
 
-  node.append('circle').attr('r', d=>getRadius(d)).attr('fill', d=>DEPTH_COLORS[Math.min(d.depth,5)]).attr('fill-opacity', .82).attr('stroke', d=>d.id===S.rootId?'#fff':null).attr('stroke-width', 2);
+  node.append('circle')
+    .attr('r', d => getRadius(d))
+    .attr('fill', d => DEPTH_COLORS[Math.min(d.depth, 5)])
+    .attr('fill-opacity', 0.85)
+    .attr('stroke', d => d.id === S.rootId ? '#fff' : null)
+    .attr('stroke-width', 2);
 
-  node.filter(d=>d.expanded).append('circle').attr('r', d=>getRadius(d)+5).attr('fill','none').attr('stroke', d=>DEPTH_COLORS[Math.min(d.depth,5)]).attr('stroke-width',1).attr('stroke-opacity',.3).attr('stroke-dasharray','3 2');
+  node.filter(d => d.expandedCiters || d.expandedRefs).append('circle')
+    .attr('r', d => getRadius(d) + 5)
+    .attr('fill', 'none')
+    .attr('stroke', d => DEPTH_COLORS[Math.min(d.depth, 5)])
+    .attr('stroke-width', 1).attr('stroke-opacity', 0.35).attr('stroke-dasharray', '3 2');
 
-  node.append('text').attr('dy', d=>getRadius(d)+11).text(d=>d.title.slice(0,20)+'...').attr('font-size','9px');
+  node.append('text')
+    .attr('dy', d => getRadius(d) + 12)
+    .text(d => (d.title || '').slice(0, 22) + (d.title?.length > 22 ? '…' : ''));
 
-  S.sim.on('tick', ()=>{
-    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
-    node.attr('transform',d=>`translate(${d.x},${d.y})`);
+  S.sim.on('tick', () => {
+    link.each(function(d) {
+      const dx = d.target.x - d.source.x;
+      const dy = d.target.y - d.source.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const rTgt = getRadius(d.target) + 5;
+      const x2 = d.target.x - (dx / dist) * rTgt;
+      const y2 = d.target.y - (dy / dist) * rTgt;
+      d3.select(this).attr('x1', d.source.x).attr('y1', d.source.y).attr('x2', x2).attr('y2', y2);
+    });
+    node.attr('transform', d => `translate(${d.x},${d.y})`);
   });
   updateStats();
+}
+
+function fitGraph() {
+  const nodes = Array.from(S.nodes.values()).filter(n => Number.isFinite(n.x));
+  if (!nodes.length) {
+    S.svg.transition().duration(350).call(S.zoom.transform, d3.zoomIdentity);
+    return;
+  }
+  const svgEl = document.getElementById('gsvg');
+  const W = svgEl.clientWidth, H = svgEl.clientHeight;
+  const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+  const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50;
+  const minY = Math.min(...ys) - 50, maxY = Math.max(...ys) + 50;
+  const scale = Math.min(2, 0.88 / Math.max((maxX - minX) / W, (maxY - minY) / H));
+  const tx = W / 2 - scale * ((minX + maxX) / 2);
+  const ty = H / 2 - scale * ((minY + maxY) / 2);
+  S.svg.transition().duration(400).call(S.zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
 }
 
 // ── UI FLOW ──────────────────────────────────────────────
@@ -646,10 +844,10 @@ function renderGraph() {
 async function doSearch() {
   const q = document.getElementById('s-in').value.trim();
   if (!q) return;
-  showLoad('Searching all sources...');
+  showLoad('Searching 5 scholarly sources…');
   try {
-    const res = await Promise.allSettled([searchOA(q), searchSS(q), searchAX(q), searchCR(q), searchHC(q)]);
-    const all = mergeResults(res.map(r=>r.status==='fulfilled'?r.value:[]));
+    const res = await Promise.allSettled([searchOA(q), searchSS(q), searchAX(q), searchCR(q), searchEPMC(q)]);
+    const all = mergeResults(res.map(r => r.status === 'fulfilled' ? r.value : []));
     showResults(all);
   } finally { hideLoad(); }
 }
@@ -657,177 +855,462 @@ async function doSearch() {
 function showResults(results) {
   _results = results;
   document.getElementById('sb-cnt').textContent = results.length;
-  document.getElementById('results').innerHTML = results.map((r,i)=>`
-    <div class="r-item" onclick="pickResult(${i}, true)">
-      <button class="btn-add" title="Merge into current view" onclick="event.stopPropagation(); pickResult(${i}, false)">+</button>
+  const container = document.getElementById('results');
+  if (!results.length) {
+    container.innerHTML = `<div class="sb-placeholder"><p>No matching papers found.</p></div>`;
+    return;
+  }
+  container.innerHTML = results.map((r, i) => `
+    <div class="r-item" data-idx="${i}">
+      <button class="btn-add" title="Merge into current view" data-add="${i}">+</button>
       <div class="r-title">${esc(r.title)}</div>
-      <div class="r-meta">${r.authors?esc(r.authors)+' · ':''}${r.year||'?'}${r.citationCount?` · ${r.citationCount.toLocaleString()} cit.`:''}</div>
-      <div class="r-badges">${(r.sources||[]).map(s=>`<span class="badge ${s}">${SNAME[s]||s}</span>`).join('')}</div>
+      <div class="r-meta">${r.authors ? esc(r.authors) + ' · ' : ''}${r.year || '?'}${r.citationCount ? ` · ${r.citationCount.toLocaleString()} cit.` : ''}</div>
+      <div class="r-badges">${(r.sources || []).map(s => `<span class="badge ${s}">${SNAME[s] || s}</span>`).join('')}</div>
     </div>`).join('');
+
+  container.querySelectorAll('.r-item').forEach(el => {
+    el.onclick = () => pickResult(Number(el.dataset.idx), true);
+  });
+  container.querySelectorAll('.btn-add').forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); pickResult(Number(btn.dataset.add), false); };
+  });
 }
 
-/**
- * Handles picking a result from the sidebar
- * @param {number} i - index in _results
- * @param {boolean} shouldClear - if true, resets graph. if false, appends.
- */
 async function pickResult(i, shouldClear = true) {
-  const paper = _results[i];
+  const paper = { ..._results[i] };
   if (shouldClear) {
-    S.nodes.clear(); S.edges.length=0; S.maxDepth=0; S.rootId = paper.id;
+    S.nodes.clear(); S.edges.length = 0; S.maxDepth = 0;
     closeDetail();
-  } else {
-    if (S.nodes.has(paper.id) && S.nodes.get(paper.id).expanded) {
-      toast("Paper already expanded in view.");
-      selectNode(paper.id);
-      return;
-    }
   }
 
-  showLoad(shouldClear ? 'Building citation wyrm...' : 'Merging into graph...');
+  showLoad(shouldClear ? 'Building citation wyrm…' : 'Merging into graph…');
   try {
-    paper.openAlexId = await resolveOAId(paper);
-    
-    // If appending, check if paper exists. If not, add as root-level (depth 0)
-    if (!S.nodes.has(paper.id)) {
-        addNode(paper, 0); 
-    }
-    
-    const nodeRef = S.nodes.get(paper.id);
-    nodeRef.expanded = true;
+    await enrichOA(paper);
+    const id = addNode(paper, 0);
+    if (shouldClear) S.rootId = id;
+    const nodeRef = S.nodes.get(id);
 
-    const citers = await getCitedBy(paper);
-    citers.forEach(c => { 
-        addNode(c, nodeRef.depth + 1); 
-        addEdge(c.id, paper.id); 
-    });
+    if (!nodeRef.expandedCiters) {
+      nodeRef.expandedCiters = true;
+      const citers = await getCitedBy(nodeRef);
+      citers.forEach(c => {
+        const cId = addNode(c, nodeRef.depth + 1);
+        addEdge(cId, id);
+      });
+    }
 
     renderGraph();
-    setTimeout(()=>selectNode(paper.id), 100);
+    setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
 
-async function expandNode(id) {
-  const nd = S.nodes.get(id); if (!nd || nd.expanded) return;
-  showLoad('Expanding citation network...');
+async function expandCiters(id) {
+  const nd = S.nodes.get(id);
+  if (!nd || nd.expandedCiters) return;
+  showLoad('Fetching citing papers…');
   try {
-    nd.openAlexId = await resolveOAId(nd);
+    await enrichOA(nd);
     const citers = await getCitedBy(nd);
-    nd.expanded = true;
-    let added = 0;
-    citers.forEach(c => { if(!S.nodes.has(c.id)){ addNode(c, nd.depth+1); added++; } addEdge(c.id, id); });
-    toast(`Added ${added} new papers`); renderGraph();
-    setTimeout(()=>selectNode(id), 100);
+    nd.expandedCiters = true;
+    const before = S.nodes.size;
+    citers.forEach(c => {
+      const cId = addNode(c, nd.depth + 1);
+      addEdge(cId, id);
+    });
+    toast(`Added ${S.nodes.size - before} citing papers`);
+    renderGraph();
+    setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
 
-// ── UTILS ────────────────────────────────────────────────
+async function expandRefs(id) {
+  const nd = S.nodes.get(id);
+  if (!nd || nd.expandedRefs) return;
+  showLoad('Tracing cited ancestry (references)…');
+  try {
+    await enrichOA(nd);
+    const refs = await getReferences(nd);
+    nd.expandedRefs = true;
+    const before = S.nodes.size;
+    refs.forEach(r => {
+      const rId = addNode(r, nd.depth + 1);
+      addEdge(id, rId);
+    });
+    toast(`Added ${S.nodes.size - before} referenced works`);
+    renderGraph();
+    setTimeout(() => selectNode(id), 80);
+  } finally { hideLoad(); }
+}
+
+// ── DETAIL PANEL ─────────────────────────────────────────
 
 function selectNode(id) {
-  S.selId = id; const nd = S.nodes.get(id); if (nd) showDetail(nd);
-  S.g.selectAll('.node').classed('selected', d=>d.id===id);
+  S.selId = id;
+  const nd = S.nodes.get(id);
+  if (nd) showDetail(nd);
+  S.g.selectAll('.node').classed('selected', d => d.id === id);
 }
 
 function closeDetail() {
-    document.getElementById('detail').classList.remove('open');
+  document.getElementById('detail').classList.remove('open');
+  S.selId = null;
+  if (S.g) S.g.selectAll('.node').classed('selected', false);
 }
 
 function showDetail(nd) {
-  const doi   = nd.doi  ? `<a href="https://doi.org/${nd.doi}" target="_blank">${esc(nd.doi)}</a>` : '—';
-  const arxiv = nd.arxivId ? `<a href="https://arxiv.org/abs/${nd.arxivId}" target="_blank">arXiv:${esc(nd.arxivId)}</a>` : '';
-  const expBtn = nd.expanded ? `<button class="btn" disabled>✓ Expanded</button>` : `<button class="btn btn-p" onclick="expandNode('${nd.id}')">↳ Fetch Citing Papers</button>`;
+  const doi = nd.doi ? `<a href="https://doi.org/${encodeURI(nd.doi)}" target="_blank">${esc(nd.doi)}</a>` : '—';
+  const arxiv = nd.arxivId ? `<a href="https://arxiv.org/abs/${encodeURI(nd.arxivId)}" target="_blank">arXiv:${esc(nd.arxivId)}</a>` : '';
+  const tagsHtml = (nd.tags || []).length
+    ? `<div class="d-field"><div class="d-lbl">Topics / Tags</div><div class="d-tags">${nd.tags.map(t => `<span class="d-tag">${esc(t)}</span>`).join('')}</div></div>`
+    : '';
 
   document.getElementById('d-body').innerHTML = `
     <div class="d-title">${esc(nd.title)}</div>
-    ${nd.authors?`<div class="d-field"><div class="d-lbl">Authors</div><div class="d-val">${esc(nd.authors)}</div></div>`:''}
-    <div class="d-field"><div class="d-lbl">Year</div><div class="d-val">${nd.year||'—'}</div></div>
-    <div class="d-field"><div class="d-lbl">Times Cited</div><div class="d-val">${nd.citationCount.toLocaleString()}</div></div>
+    ${nd.authors ? `<div class="d-field"><div class="d-lbl">Authors</div><div class="d-val">${esc(nd.authors)}</div></div>` : ''}
+    <div class="d-field"><div class="d-lbl">Year</div><div class="d-val">${nd.year || '—'}</div></div>
+    ${nd.venue ? `<div class="d-field"><div class="d-lbl">Venue</div><div class="d-val">${esc(nd.venue)}</div></div>` : ''}
+    <div class="d-field"><div class="d-lbl">Times Cited</div><div class="d-val">${(nd.citationCount || 0).toLocaleString()}</div></div>
     <div class="d-field"><div class="d-lbl">DOI</div><div class="d-val">${doi}</div></div>
-    ${arxiv?`<div class="d-field"><div class="d-lbl">arXiv</div><div class="d-val">${arxiv}</div></div>`:''}
-    <div class="d-field"><div class="d-lbl">Source</div><div class="d-val">${esc((nd.sources||[nd.source]).join(', '))}</div></div>
-    ${nd.abstract?`<div class="d-field"><div class="d-lbl">Abstract</div><div class="d-val" style="opacity:.75; font-size:11px">${esc(nd.abstract.slice(0,400))}...</div></div>`:''}
-    <div class="d-acts">${expBtn}${nd.doi?`<button class="btn" onclick="window.open('https://doi.org/${nd.doi}')">↗ Open Paper</button>`:''}</div>`;
+    ${arxiv ? `<div class="d-field"><div class="d-lbl">arXiv</div><div class="d-val">${arxiv}</div></div>` : ''}
+    <div class="d-field"><div class="d-lbl">Sources</div><div class="d-val">${esc((nd.sources || [nd.source]).join(', '))}</div></div>
+    ${tagsHtml}
+    ${nd.abstract ? `<div class="d-field"><div class="d-lbl">Abstract</div><div class="d-val" style="opacity:.8;font-size:11px">${esc(nd.abstract.slice(0, 480))}${nd.abstract.length > 480 ? '…' : ''}</div></div>` : ''}
+    <div class="d-acts">
+      <button class="btn btn-p" id="d-exp-citers" ${nd.expandedCiters ? 'disabled' : ''}>
+        ${nd.expandedCiters ? '✓ Citing Papers Fetched' : '↳ Fetch Citing Papers (Descendants)'}
+      </button>
+      <button class="btn" id="d-exp-refs" ${nd.expandedRefs ? 'disabled' : ''}>
+        ${nd.expandedRefs ? '✓ References Fetched' : '↰ Fetch References (Ancestry)'}
+      </button>
+      <button class="btn" id="d-exp-card">↓ Export Note Card (.md)</button>
+      ${nd.doi ? `<button class="btn" id="d-open-doi">↗ Open Paper</button>` : ''}
+    </div>`;
+
+  document.getElementById('d-exp-citers').onclick = () => expandCiters(nd.id);
+  document.getElementById('d-exp-refs').onclick = () => expandRefs(nd.id);
+  document.getElementById('d-exp-card').onclick = () => exportSingleCard(nd.id);
+  if (nd.doi) document.getElementById('d-open-doi').onclick = () => window.open(`https://doi.org/${nd.doi}`, '_blank');
+
   document.getElementById('detail').classList.add('open');
 }
 
-// ── EXPORT ENGINE ────────────────────────────────────────
+// ── NOTE CARD & EXPORT ENGINE ────────────────────────────
 
-function doDownload() {
+function sanitizeTag(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9/_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function buildCitekeys() {
+  const map = new Map();
+  const counts = new Map();
+
+  for (const node of S.nodes.values()) {
+    const firstAuthor = (node.authors || '').split(',')[0].trim();
+    const tokens = firstAuthor.split(/\s+/).filter(Boolean);
+    const surname = (tokens.length ? tokens[tokens.length - 1] : 'Anon')
+      .replace(/[^a-zA-Z0-9-]/g, '') || 'Anon';
+    const year = node.year || 'nd';
+    const base = `@${surname}-${year}`;
+
+    const n = (counts.get(base) || 0) + 1;
+    counts.set(base, n);
+    const suffix = n === 1 ? '' : String.fromCharCode(95 + n); // 2->'a', 3->'b'...
+    map.set(node.id, `${base}${suffix}`);
+  }
+  return map;
+}
+
+function renderNoteCard(node, citekeys, extraTags = []) {
+  const citekey = citekeys.get(node.id) || '@Anon-nd';
+  const today = new Date().toISOString().slice(0, 10);
+
+  const tagSet = new Set(
+    [...(node.tags || []), ...extraTags].map(sanitizeTag).filter(Boolean)
+  );
+  if (tagSet.size === 0) tagSet.add('citation');
+  const tagsYaml = `[${Array.from(tagSet).join(', ')}]`;
+
+  // Collect graph relationships (edge semantics: source cites target)
+  const references = [];
+  const citedBy = [];
+  for (const e of S.edges) {
+    const src = e.source.id || e.source;
+    const tgt = e.target.id || e.target;
+    if (src === node.id && citekeys.has(tgt)) {
+      const tNode = S.nodes.get(tgt);
+      references.push(`- [[${citekeys.get(tgt)}]] — ${tNode?.title || ''}`);
+    }
+    if (tgt === node.id && citekeys.has(src)) {
+      const sNode = S.nodes.get(src);
+      citedBy.push(`- [[${citekeys.get(src)}]] — ${sNode?.title || ''}`);
+    }
+  }
+
+  const links = [];
+  if (node.doi) links.push(`- **DOI:** https://doi.org/${node.doi}`);
+  if (node.arxivId) links.push(`- **arXiv:** https://arxiv.org/abs/${node.arxivId}`);
+  if (node.openAlexId) links.push(`- **OpenAlex:** https://openalex.org/${node.openAlexId}`);
+
+  const lines = [
+    '---',
+    `title: "${citekey}"`,
+    `date: ${today}`,
+    `tags: ${tagsYaml}`,
+    '---',
+    '',
+    `# ${node.title || '(Untitled)'}`,
+    '',
+    `- **Authors:** ${node.authors || 'Unknown'}`,
+    `- **Year:** ${node.year || 'n.d.'}${node.pubDate ? ` (${node.pubDate})` : ''}`,
+    node.venue ? `- **Venue:** ${node.venue}` : null,
+    `- **Citations:** ${(node.citationCount || 0).toLocaleString()}`,
+    `- **Graph Depth:** ${node.depth}`,
+    `- **Sources:** ${(node.sources || [node.source]).join(', ')}`,
+    ...links,
+    '',
+  ].filter(v => v !== null);
+
+  if (node.abstract) {
+    lines.push('## Abstract', '', node.abstract, '');
+  }
+
+  if (references.length || citedBy.length) {
+    lines.push('## Citation Network', '');
+    if (references.length) {
+      lines.push('### Cites (References)', ...references, '');
+    }
+    if (citedBy.length) {
+      lines.push('### Cited By', ...citedBy, '');
+    }
+  }
+
+  lines.push('## Notes', '', '');
+  return { filename: `${citekey}.md`, content: lines.join('\n') };
+}
+
+function getExtraTags() {
+  return document.getElementById('exp-tags').value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function updateExportPreview() {
   if (S.nodes.size === 0) return;
+  const citekeys = buildCitekeys();
+  const firstNode = S.nodes.get(S.rootId) || S.nodes.values().next().value;
+  const card = renderNoteCard(firstNode, citekeys, getExtraTags());
+  document.getElementById('exp-preview').textContent = card.content.slice(0, 650) + (card.content.length > 650 ? '\n…' : '');
+}
 
+function exportSingleCard(id) {
+  const node = S.nodes.get(id);
+  if (!node) return;
+  const citekeys = buildCitekeys();
+  const card = renderNoteCard(node, citekeys, getExtraTags());
+  dlBlob(card.filename, new Blob([card.content], { type: 'text/markdown;charset=utf-8;' }));
+  toast(`Exported ${card.filename}`);
+}
+
+function exportNoteCardsZip() {
+  if (S.nodes.size === 0) return;
+  const citekeys = buildCitekeys();
+  const extra = getExtraTags();
+  const files = Array.from(S.nodes.values()).map(n => renderNoteCard(n, citekeys, extra));
+  const zipBlob = buildZip(files);
+  dlBlob('wyrm_note_cards.zip', zipBlob);
+  toast(`Exported ${files.length} Obsidian note cards (.zip)`);
+}
+
+function exportCombinedMarkdown() {
+  if (S.nodes.size === 0) return;
+  const citekeys = buildCitekeys();
+  const extra = getExtraTags();
+  const combined = Array.from(S.nodes.values())
+    .map(n => renderNoteCard(n, citekeys, extra).content)
+    .join('\n\n========================================\n\n');
+  dlBlob('wyrm_note_cards.md', new Blob([combined], { type: 'text/markdown;charset=utf-8;' }));
+  toast('Exported combined note cards (.md)');
+}
+
+function exportCSVs() {
+  if (S.nodes.size === 0) return;
   const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const nodeHeader = 'id,title,authors,year,doi,citationCount,depth,source,venue,tags\n';
+  const nodeRows = Array.from(S.nodes.values()).map(n => [
+    n.id, n.title, n.authors, n.year, n.doi, n.citationCount || 0, n.depth,
+    (n.sources || [n.source]).join(';'), n.venue, (n.tags || []).join(';')
+  ].map(quote).join(',')).join('\n');
 
-  const nodeHeader = 'id,title,authors,year,doi,citationCount,depth,source,venue\n';
-  const nodeRows = Array.from(S.nodes.values()).map(n => {
-    return [
-      n.id, n.title, n.authors, n.year, n.doi, n.citationCount, n.depth, 
-      (n.sources||[n.source]).join(';'), n.venue
-    ].map(quote).join(',');
-  }).join('\n');
-
-  dl('wyrm_nodes.csv', nodeHeader + nodeRows);
+  dlBlob('wyrm_nodes.csv', new Blob([nodeHeader + nodeRows], { type: 'text/csv;charset=utf-8;' }));
 
   setTimeout(() => {
     const edgeHeader = 'source,target\n';
-    const edgeRows = S.edges.map(e => {
-      const src = e.source.id || e.source;
-      const tgt = e.target.id || e.target;
-      return [src, tgt].map(quote).join(',');
-    }).join('\n');
-    dl('wyrm_edges.csv', edgeHeader + edgeRows);
-  }, 300);
-
+    const edgeRows = S.edges.map(e => [e.source, e.target].map(quote).join(',')).join('\n');
+    dlBlob('wyrm_edges.csv', new Blob([edgeHeader + edgeRows], { type: 'text/csv;charset=utf-8;' }));
+  }, 250);
   toast('Exported Nodes & Edges CSVs');
 }
 
-function dl(filename, text) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement("a");
+// ── ZERO-DEPENDENCY STORE ZIP BUILDER ────────────────────
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildZip(files) {
+  const encUtf8 = new TextEncoder();
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBytes = encUtf8.encode(f.filename);
+    const dataBytes = encUtf8.encode(f.content);
+    const crc = crc32(dataBytes);
+
+    const lh = new ArrayBuffer(30 + nameBytes.length);
+    const lv = new DataView(lh);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8 filename
+    lv.setUint16(8, 0, true);      // STORE
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x5421, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    new Uint8Array(lh, 30).set(nameBytes);
+
+    const ch = new ArrayBuffer(46 + nameBytes.length);
+    const cv = new DataView(ch);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x5421, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    new Uint8Array(ch, 46).set(nameBytes);
+
+    locals.push(new Uint8Array(lh), dataBytes);
+    centrals.push(new Uint8Array(ch));
+    offset += lh.byteLength + dataBytes.length;
+  }
+
+  const cdSize = centrals.reduce((sum, arr) => sum + arr.length, 0);
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...locals, ...centrals, new Uint8Array(eocd)], { type: 'application/zip' });
+}
+
+function dlBlob(filename, blob) {
+  const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
-  link.setAttribute("href", url);
-  link.setAttribute("download", filename);
-  link.style.visibility = 'hidden';
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function enc(s){ return encodeURIComponent(s); }
-function showLoad(msg){ document.getElementById('ltxt').textContent=msg; document.getElementById('loading').classList.add('on'); }
-function hideLoad(){ document.getElementById('loading').classList.remove('on'); }
-function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'), 2500); }
+// ── UTILS & INIT ─────────────────────────────────────────
 
-function updateStats() { 
-  document.getElementById('st-n').textContent = S.nodes.size; 
-  document.getElementById('st-e').textContent = S.edges.length; 
-  document.getElementById('st-d').textContent = S.maxDepth; 
+function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function enc(s) { return encodeURIComponent(s); }
+function showLoad(msg) { document.getElementById('ltxt').textContent = msg; document.getElementById('loading').classList.add('on'); }
+function hideLoad() { document.getElementById('loading').classList.remove('on'); }
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
+
+function toggleModal(id, force) {
+  const el = document.getElementById(id);
+  const isOpen = el.classList.contains('open');
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  const open = force !== undefined ? force : !isOpen;
+  if (open) el.classList.add('open');
+}
+
+function updateStats() {
+  document.getElementById('st-n').textContent = S.nodes.size;
+  document.getElementById('st-e').textContent = S.edges.length;
+  document.getElementById('st-d').textContent = S.maxDepth;
   document.getElementById('dl-btn').disabled = S.nodes.size === 0;
 }
 
 function init() {
   S.svg = d3.select('#gsvg');
   S.zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', e => S.g.attr('transform', e.transform));
-  S.svg.call(S.zoom);
-  S.svg.append('defs').append('marker').attr('id','arr').attr('viewBox','0 -5 10 10').attr('refX',20).attr('orient','auto').attr('markerWidth',5).attr('markerHeight',5).append('path').attr('d','M0,-5L10,0L0,5').attr('fill','#1c2730');
+  S.svg.call(S.zoom).on('click', closeDetail);
+
+  S.svg.append('defs').append('marker')
+    .attr('id', 'arr').attr('viewBox', '0 -5 10 10')
+    .attr('refX', 5).attr('orient', 'auto')
+    .attr('markerWidth', 5).attr('markerHeight', 5)
+    .append('path').attr('d', 'M0,-5L10,0L0,5').attr('fill', '#3b5163');
+
   S.g = S.svg.append('g');
 
   document.getElementById('s-btn').onclick = doSearch;
-  document.getElementById('s-in').onkeydown = e => { if(e.key==='Enter') doSearch(); };
-  document.getElementById('set-btn').onclick = () => document.getElementById('settings-modal').style.display='block';
+  document.getElementById('s-in').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+  document.getElementById('set-btn').onclick = () => toggleModal('settings-modal');
+  document.getElementById('dl-btn').onclick = () => { updateExportPreview(); toggleModal('export-modal'); };
+  document.getElementById('exp-tags').oninput = updateExportPreview;
+  document.getElementById('exp-zip-btn').onclick = exportNoteCardsZip;
+  document.getElementById('exp-md-btn').onclick = exportCombinedMarkdown;
+  document.getElementById('exp-csv-btn').onclick = exportCSVs;
   document.getElementById('rst-btn').onclick = () => location.reload();
-  document.getElementById('dl-btn').onclick = doDownload;
   document.getElementById('d-close').onclick = closeDetail;
   document.getElementById('z-in').onclick = () => S.svg.transition().call(S.zoom.scaleBy, 1.5);
   document.getElementById('z-out').onclick = () => S.svg.transition().call(S.zoom.scaleBy, 0.7);
-  document.getElementById('z-fit').onclick = () => S.svg.transition().call(S.zoom.transform, d3.zoomIdentity);
-  document.getElementById('leg-btn').onclick = () => { const l = document.getElementById('legend'); l.style.display = l.style.display==='flex'?'none':'flex'; };
+  document.getElementById('z-fit').onclick = fitGraph;
+  document.getElementById('leg-btn').onclick = () => document.getElementById('legend').classList.toggle('on');
 }
 
 function showTip(e, d) {
   const tip = document.getElementById('tip');
-  tip.innerHTML = `<strong style="font-family:var(--font-d)">${esc(d.title)}</strong><br>${d.year || ''}`;
-  tip.classList.add('on'); moveTip(e);
+  tip.innerHTML = `<strong style="font-family:var(--font-d)">${esc(d.title)}</strong><br>${d.year || ''}${d.citationCount ? ` · ${d.citationCount.toLocaleString()} cit.` : ''}`;
+  tip.classList.add('on');
+  moveTip(e);
 }
 function moveTip(e) {
   const tip = document.getElementById('tip');
