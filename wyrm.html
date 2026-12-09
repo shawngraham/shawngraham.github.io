@@ -128,7 +128,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .badge.semanticscholar{border-color:#7040b0;         color:#a880e8}
 .badge.arxiv          {border-color:#9a401a;         color:#e87050}
 .badge.crossref       {border-color:#405090;         color:#8098d8}
-.badge.europepmc      {border-color:#408850;         color:#70c888}
+.badge.hcommons       {border-color:#408850;         color:#70c888}
+.badge.europepmc      {border-color:#507888;         color:#88c0d8}
 
 .btn-add{
   position:absolute;top:10px;right:10px;
@@ -155,7 +156,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   box-shadow:0 12px 36px rgba(0,0,0,0.85);width:320px
 }
 .modal.open{display:block}
-#export-modal{width:410px;right:90px}
+#export-modal{width:440px;right:90px}
 .set-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:8px}
 .set-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 9px;font-family:var(--font-m);font-size:12px;margin-bottom:10px;outline:none}
 .set-input:focus{border-color:var(--amber)}
@@ -164,7 +165,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .exp-preview{
   background:var(--bg);border:1px solid var(--border);
   padding:9px;font-size:10px;color:var(--dim);
-  max-height:150px;overflow:auto;white-space:pre-wrap;
+  max-height:180px;overflow:auto;white-space:pre-wrap;
   line-height:1.45;margin-bottom:12px
 }
 
@@ -206,7 +207,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
 /* ── DETAIL PANEL ───────────────────────────────────────── */
 #detail{
-  position:absolute;right:0;top:0;bottom:0;width:340px;
+  position:absolute;right:0;top:0;bottom:0;width:345px;
   background:var(--bg2);border-left:1px solid var(--border);
   transform:translateX(100%);transition:transform .22s ease;
   overflow-y:auto;z-index:10
@@ -349,7 +350,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 <div id="export-modal" class="modal">
   <div class="set-label">Export Citation Network</div>
   <div class="set-label" style="color:var(--dim);margin-top:4px">Extra Obsidian Tags (comma-separated)</div>
-  <input type="text" id="exp-tags" class="set-input" placeholder="e.g. literature-note, wyrm" value="">
+  <input type="text" id="exp-tags" class="set-input" placeholder="e.g. literature-note, historiography" value="">
   <div class="set-label" style="color:var(--dim)">Note Card Preview (First Paper)</div>
   <pre id="exp-preview" class="exp-preview"></pre>
   <div class="exp-group">
@@ -409,19 +410,19 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 <script>
 // ── CONFIG ──────────────────────────────────────────────
 const CFG = {
-  OA:   'https://api.openalex.org',
-  SS:   'https://api.semanticscholar.org/graph/v1',
-  AX:   'https://export.arxiv.org/api',
-  CR:   'https://api.crossref.org',
-  EPMC: 'https://www.ebi.ac.uk/europepmc/webservices/rest',
-  OC:   'https://opencitations.net/index/api/v1',
+  OA:    'https://api.openalex.org',
+  SS:    'https://api.semanticscholar.org/graph/v1',
+  AX:    'https://export.arxiv.org/api',
+  CR:    'https://api.crossref.org',
+  HC:    'https://works.hcommons.org/api',
+  EPMC:  'https://www.ebi.ac.uk/europepmc/webservices/rest',
   PROXY: 'https://corsproxy.io/?',
-  MAIL: 'wyrm-explorer@example.com',
+  MAIL:  'wyrm-explorer@example.com',
   MAX_CITERS: 60,
 };
 
 const SNAME = {
-  openalex:'OA', semanticscholar:'S2', arxiv:'arXiv', crossref:'CR', europepmc:'EPMC'
+  openalex:'OA', semanticscholar:'S2', arxiv:'arXiv', crossref:'CR', hcommons:'HC', europepmc:'EPMC'
 };
 
 const S = {
@@ -437,10 +438,23 @@ const S = {
 };
 let _results = [];
 
-// ── API HELPERS ──────────────────────────────────────────
+// ── API & TEXT HELPERS ───────────────────────────────────
+
+function stripMarkup(s) {
+  if (!s) return '';
+  const spaced = String(s).replace(/<\/?(p|br|div|li|jats:p)[^>]*>/gi, ' ');
+  const doc = new DOMParser().parseFromString(spaced, 'text/html');
+  return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function cleanDoi(doi) {
+  if (!doi) return null;
+  return doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim().toLowerCase();
+}
 
 async function jfetch(url, useProxy = false, retry = 0) {
   const isS2 = url.includes('semanticscholar.org');
+  const isHC = url.includes('works.hcommons.org');
   const finalUrl = useProxy ? CFG.PROXY + encodeURIComponent(url) : url;
   const headers = { 'Accept': 'application/json' };
 
@@ -456,41 +470,11 @@ async function jfetch(url, useProxy = false, retry = 0) {
     if (!r.ok) throw new Error(r.status);
     return await r.json();
   } catch (e) {
-    // If direct S2 fails (CORS), fallback to proxy only if no private key was attached
-    if (isS2 && !useProxy && !s2Key) {
+    if ((isS2 || isHC) && !useProxy && !(isS2 && s2Key)) {
       return jfetch(url, true, retry);
     }
     throw e;
   }
-}
-
-function cleanDoi(doi) {
-  if (!doi) return null;
-  return doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim().toLowerCase();
-}
-
-function normalOA(w) {
-  const topics = (w.topics && w.topics.length ? w.topics : w.concepts || [])
-    .slice(0, 4)
-    .map(t => t.display_name)
-    .filter(Boolean);
-
-  return {
-    id:            'oa:' + w.id.replace('https://openalex.org/', ''),
-    openAlexId:    w.id.replace('https://openalex.org/', ''),
-    title:         w.title || '(Untitled)',
-    authors:       (w.authorships || []).slice(0, 6).map(a => a.author?.display_name).filter(Boolean).join(', '),
-    year:          w.publication_year || null,
-    pubDate:       w.publication_date || null,
-    doi:           cleanDoi(w.doi),
-    citationCount: w.cited_by_count || 0,
-    source:        'openalex',
-    sources:       ['openalex'],
-    venue:         w.primary_location?.source?.display_name || null,
-    abstract:      w.abstract_inverted_index ? invertedToText(w.abstract_inverted_index) : null,
-    tags:          topics,
-    referencedOA:  (w.referenced_works || []).map(r => r.replace('https://openalex.org/', '')),
-  };
 }
 
 function invertedToText(inv) {
@@ -499,6 +483,46 @@ function invertedToText(inv) {
   for (const [word, positions] of Object.entries(inv))
     for (const pos of positions) pairs.push([pos, word]);
   return pairs.sort((a, b) => a[0] - b[0]).map(p => p[1]).join(' ');
+}
+
+function formatPages(biblio) {
+  if (!biblio) return null;
+  if (biblio.first_page && biblio.last_page && biblio.first_page !== biblio.last_page)
+    return `${biblio.first_page}–${biblio.last_page}`;
+  return biblio.first_page || null;
+}
+
+function normalOA(w) {
+  const topics = (w.topics && w.topics.length ? w.topics : w.concepts || [])
+    .slice(0, 4)
+    .map(t => t.display_name)
+    .filter(Boolean);
+  const authorsList = (w.authorships || []).slice(0, 8).map(a => a.author?.display_name).filter(Boolean);
+
+  return {
+    id:            'oa:' + w.id.replace('https://openalex.org/', ''),
+    openAlexId:    w.id.replace('https://openalex.org/', ''),
+    title:         stripMarkup(w.title) || '(Untitled)',
+    authorsList,
+    authors:       authorsList.join(', '),
+    year:          w.publication_year || null,
+    pubDate:       w.publication_date || null,
+    doi:           cleanDoi(w.doi),
+    citationCount: w.cited_by_count || 0,
+    source:        'openalex',
+    sources:       ['openalex'],
+    venue:         w.primary_location?.source?.display_name || null,
+    publisher:     w.primary_location?.source?.host_organization_name || null,
+    volume:        w.biblio?.volume || null,
+    issue:         w.biblio?.issue || null,
+    pages:         formatPages(w.biblio),
+    docType:       w.type || null,
+    language:      w.language || null,
+    oaUrl:         w.open_access?.oa_url || w.best_oa_location?.pdf_url || w.primary_location?.pdf_url || null,
+    abstract:      w.abstract_inverted_index ? stripMarkup(invertedToText(w.abstract_inverted_index)) : null,
+    tags:          topics,
+    referencedOA:  (w.referenced_works || []).map(r => r.replace('https://openalex.org/', '')),
+  };
 }
 
 // ── SEARCH LOGIC ──────────────────────────────────────────
@@ -512,23 +536,29 @@ async function searchOA(q) {
 
 async function searchSS(q) {
   try {
-    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,abstract';
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,abstract,openAccessPdf,publicationTypes';
     const d = await jfetch(`${CFG.SS}/paper/search?query=${enc(q)}&limit=10&fields=${fields}`);
-    return (d.data || []).map(p => ({
-      id: 'ss:' + p.paperId,
-      ssId: p.paperId,
-      title: p.title || '(Untitled)',
-      authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
-      year: p.year || null,
-      doi: cleanDoi(p.externalIds?.DOI),
-      arxivId: p.externalIds?.ArXiv || null,
-      citationCount: p.citationCount || 0,
-      source: 'semanticscholar',
-      sources: ['semanticscholar'],
-      venue: p.venue || null,
-      abstract: p.abstract || null,
-      tags: p.fieldsOfStudy || [],
-    }));
+    return (d.data || []).map(p => {
+      const authorsList = (p.authors || []).slice(0, 8).map(a => a.name).filter(Boolean);
+      return {
+        id: 'ss:' + p.paperId,
+        ssId: p.paperId,
+        title: stripMarkup(p.title) || '(Untitled)',
+        authorsList,
+        authors: authorsList.join(', '),
+        year: p.year || null,
+        doi: cleanDoi(p.externalIds?.DOI),
+        arxivId: p.externalIds?.ArXiv || null,
+        citationCount: p.citationCount || 0,
+        source: 'semanticscholar',
+        sources: ['semanticscholar'],
+        venue: p.venue || null,
+        docType: (p.publicationTypes || [])[0] || null,
+        oaUrl: p.openAccessPdf?.url || null,
+        abstract: stripMarkup(p.abstract) || null,
+        tags: p.fieldsOfStudy || [],
+      };
+    });
   } catch { return []; }
 }
 
@@ -542,18 +572,22 @@ async function searchAX(q) {
       const arxivId = rawId.includes('/abs/') ? rawId.split('/abs/').pop() : rawId;
       const cats = Array.from(e.querySelectorAll('category')).slice(0, 3).map(c => c.getAttribute('term')).filter(Boolean);
       const pub = e.querySelector('published')?.textContent || '';
+      const authorsList = Array.from(e.querySelectorAll('author name')).slice(0, 8).map(n => n.textContent.trim()).filter(Boolean);
       return {
         id: 'ax:' + arxivId,
         arxivId,
-        title: (e.querySelector('title')?.textContent || '(Untitled)').replace(/\s+/g, ' ').trim(),
-        authors: Array.from(e.querySelectorAll('author name')).slice(0, 6).map(n => n.textContent).join(', '),
+        title: stripMarkup(e.querySelector('title')?.textContent) || '(Untitled)',
+        authorsList,
+        authors: authorsList.join(', '),
         year: pub ? Number(pub.slice(0, 4)) || null : null,
         pubDate: pub ? pub.slice(0, 10) : null,
         citationCount: 0,
         source: 'arxiv',
         sources: ['arxiv'],
         venue: 'arXiv',
-        abstract: e.querySelector('summary')?.textContent?.replace(/\s+/g, ' ').trim() || '',
+        docType: 'preprint',
+        oaUrl: arxivId ? `https://arxiv.org/pdf/${arxivId}` : null,
+        abstract: stripMarkup(e.querySelector('summary')?.textContent) || '',
         tags: cats,
       };
     });
@@ -563,37 +597,98 @@ async function searchAX(q) {
 async function searchCR(q) {
   try {
     const d = await jfetch(`${CFG.CR}/works?query=${enc(q)}&rows=7&mailto=${CFG.MAIL}`);
-    return (d.message?.items || []).map(w => ({
-      id: 'cr:' + (w.DOI || Math.random()),
-      doi: cleanDoi(w.DOI),
-      title: Array.isArray(w.title) ? w.title[0] : (w.title || '(Untitled)'),
-      authors: (w.author || []).slice(0, 6).map(a => [a.given, a.family].filter(Boolean).join(' ')).join(', '),
-      year: w.published?.['date-parts']?.[0]?.[0] || null,
-      citationCount: w['is-referenced-by-count'] || 0,
-      source: 'crossref',
-      sources: ['crossref'],
-      venue: Array.isArray(w['container-title']) ? w['container-title'][0] : null,
-      tags: (w.subject || []).slice(0, 3),
-    }));
+    return (d.message?.items || []).map(w => {
+      const authorsList = (w.author || []).slice(0, 8)
+        .map(a => [a.given, a.family].filter(Boolean).join(' ') || a.name)
+        .filter(Boolean);
+      const titleRaw = Array.isArray(w.title) ? w.title[0] : w.title;
+      return {
+        id: 'cr:' + (w.DOI || Math.random()),
+        doi: cleanDoi(w.DOI),
+        title: stripMarkup(titleRaw) || '(Untitled)',
+        authorsList,
+        authors: authorsList.join(', '),
+        year: w.published?.['date-parts']?.[0]?.[0] || w['published-print']?.['date-parts']?.[0]?.[0] || null,
+        citationCount: w['is-referenced-by-count'] || 0,
+        source: 'crossref',
+        sources: ['crossref'],
+        venue: Array.isArray(w['container-title']) ? w['container-title'][0] : null,
+        publisher: w.publisher || null,
+        volume: w.volume || null,
+        issue: w.issue || null,
+        pages: w.page || null,
+        docType: w.type || null,
+        language: w.language || null,
+        abstract: stripMarkup(w.abstract) || null,
+        tags: (w.subject || []).slice(0, 3),
+      };
+    });
+  } catch { return []; }
+}
+
+// Humanities Commons / Knowledge Commons Works (InvenioRDM repository)
+async function searchHC(q) {
+  try {
+    const d = await jfetch(`${CFG.HC}/records?q=${enc(q)}&size=10`);
+    return (d.hits?.hits || []).map(rec => {
+      const m = rec.metadata || {};
+      const authorsList = (m.creators || []).slice(0, 8).map(c => {
+        const p = c.person_or_org || {};
+        if (p.given_name || p.family_name) return [p.given_name, p.family_name].filter(Boolean).join(' ');
+        return p.name || '';
+      }).filter(Boolean);
+      const pubDate = m.publication_date || null;
+      const yearMatch = pubDate ? String(pubDate).match(/\d{4}/) : null;
+      const subjects = (m.subjects || []).slice(0, 4).map(s => s.subject || s.title?.en).filter(Boolean);
+      const resType = m.resource_type?.title?.en || m.resource_type?.id || 'Work';
+
+      return {
+        id: 'hc:' + rec.id,
+        hcUrl: rec.links?.self_html || `https://works.hcommons.org/records/${rec.id}`,
+        oaUrl: rec.links?.self_html || `https://works.hcommons.org/records/${rec.id}`,
+        doi: cleanDoi(rec.pids?.doi?.identifier),
+        title: stripMarkup(m.title) || '(Untitled)',
+        authorsList,
+        authors: authorsList.join(', '),
+        year: yearMatch ? Number(yearMatch[0]) : null,
+        pubDate: pubDate && /^\d{4}-\d{2}-\d{2}/.test(pubDate) ? pubDate.slice(0, 10) : null,
+        citationCount: 0,
+        source: 'hcommons',
+        sources: ['hcommons'],
+        venue: m.publisher || 'Knowledge Commons Works',
+        publisher: m.publisher || 'Knowledge Commons',
+        docType: resType,
+        abstract: stripMarkup(m.description) || null,
+        tags: subjects.length ? subjects : ['humanities'],
+      };
+    });
   } catch { return []; }
 }
 
 async function searchEPMC(q) {
   try {
     const d = await jfetch(`${CFG.EPMC}/search?query=${enc(q)}&format=json&pageSize=6&resultType=core`);
-    return (d.resultList?.result || []).map(p => ({
-      id: 'epmc:' + (p.id || Math.random()),
-      doi: cleanDoi(p.doi),
-      title: p.title || '(Untitled)',
-      authors: p.authorString || '',
-      year: p.pubYear ? Number(p.pubYear) : null,
-      citationCount: p.citedByCount || 0,
-      source: 'europepmc',
-      sources: ['europepmc'],
-      venue: p.journalTitle || null,
-      abstract: p.abstractText ? p.abstractText.replace(/<[^>]+>/g, '') : null,
-      tags: (p.meshHeadingList?.meshHeading || []).slice(0, 3).map(m => m.descriptorName).filter(Boolean),
-    }));
+    return (d.resultList?.result || []).map(p => {
+      const authorsList = (p.authorString || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 8);
+      return {
+        id: 'epmc:' + (p.id || Math.random()),
+        doi: cleanDoi(p.doi),
+        title: stripMarkup(p.title) || '(Untitled)',
+        authorsList,
+        authors: authorsList.join(', '),
+        year: p.pubYear ? Number(p.pubYear) : null,
+        citationCount: p.citedByCount || 0,
+        source: 'europepmc',
+        sources: ['europepmc'],
+        venue: p.journalTitle || null,
+        volume: p.journalVolume || null,
+        issue: p.issue || null,
+        pages: p.pageInfo || null,
+        docType: 'journal-article',
+        abstract: stripMarkup(p.abstractText) || null,
+        tags: (p.meshHeadingList?.meshHeading || []).slice(0, 3).map(m => m.descriptorName).filter(Boolean),
+      };
+    });
   } catch { return []; }
 }
 
@@ -605,13 +700,17 @@ function mergeNodeData(target, incoming) {
     if (s && !target.sources.includes(s)) target.sources.push(s);
   });
   if ((incoming.citationCount || 0) > (target.citationCount || 0)) target.citationCount = incoming.citationCount;
-  if (incoming.openAlexId && !target.openAlexId) target.openAlexId = incoming.openAlexId;
-  if (incoming.ssId && !target.ssId) target.ssId = incoming.ssId;
-  if (incoming.arxivId && !target.arxivId) target.arxivId = incoming.arxivId;
-  if (incoming.doi && !target.doi) target.doi = incoming.doi;
-  if (incoming.abstract && !target.abstract) target.abstract = incoming.abstract;
-  if (incoming.venue && !target.venue) target.venue = incoming.venue;
-  if (incoming.pubDate && !target.pubDate) target.pubDate = incoming.pubDate;
+  if ((!target.authorsList || !target.authorsList.length) && incoming.authorsList?.length) {
+    target.authorsList = incoming.authorsList;
+    target.authors = incoming.authors;
+  }
+  const copyIfMissing = [
+    'openAlexId','ssId','arxivId','doi','abstract','venue','publisher',
+    'volume','issue','pages','docType','language','oaUrl','hcUrl','pubDate','year'
+  ];
+  for (const k of copyIfMissing) {
+    if (incoming[k] && !target[k]) target[k] = incoming[k];
+  }
   if (incoming.referencedOA?.length && !target.referencedOA?.length) target.referencedOA = incoming.referencedOA;
   const mergedTags = new Set([...(target.tags || []), ...(incoming.tags || [])]);
   target.tags = Array.from(mergedTags).slice(0, 6);
@@ -632,6 +731,7 @@ function mergeResults(arrays) {
         item.sources = item.sources || [item.source];
         item.tags = item.tags || [];
         item.citationCount = item.citationCount || 0;
+        item.authorsList = item.authorsList || (item.authors ? item.authors.split(',').map(s => s.trim()).filter(Boolean) : []);
         out.push(item);
         if (item.doi) byDoi.set(item.doi, item);
         if (key) byTitle.set(key, item);
@@ -653,19 +753,23 @@ async function getCitedBy(node) {
   }
   const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
   if (ssTarget) {
-    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy';
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,openAccessPdf,publicationTypes';
     tasks.push(
       jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/citations?fields=${fields}&limit=60`)
-        .then(d => (d.data || []).filter(x => x.citingPaper).map(({ citingPaper: p }) => ({
-          id: 'ss:' + p.paperId, ssId: p.paperId,
-          title: p.title || '(Untitled)',
-          authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
-          year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
-          arxivId: p.externalIds?.ArXiv || null,
-          citationCount: p.citationCount || 0,
-          source: 'semanticscholar', sources: ['semanticscholar'],
-          venue: p.venue || null, tags: p.fieldsOfStudy || [],
-        }))).catch(() => [])
+        .then(d => (d.data || []).filter(x => x.citingPaper).map(({ citingPaper: p }) => {
+          const authorsList = (p.authors || []).slice(0, 8).map(a => a.name).filter(Boolean);
+          return {
+            id: 'ss:' + p.paperId, ssId: p.paperId,
+            title: stripMarkup(p.title) || '(Untitled)',
+            authorsList, authors: authorsList.join(', '),
+            year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
+            arxivId: p.externalIds?.ArXiv || null,
+            citationCount: p.citationCount || 0,
+            source: 'semanticscholar', sources: ['semanticscholar'],
+            venue: p.venue || null, docType: (p.publicationTypes || [])[0] || null,
+            oaUrl: p.openAccessPdf?.url || null, tags: p.fieldsOfStudy || [],
+          };
+        })).catch(() => [])
     );
   }
   const results = await Promise.allSettled(tasks);
@@ -683,19 +787,23 @@ async function getReferences(node) {
   }
   const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
   if (ssTarget) {
-    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy';
+    const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,openAccessPdf,publicationTypes';
     tasks.push(
       jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/references?fields=${fields}&limit=50`)
-        .then(d => (d.data || []).filter(x => x.citedPaper?.paperId).map(({ citedPaper: p }) => ({
-          id: 'ss:' + p.paperId, ssId: p.paperId,
-          title: p.title || '(Untitled)',
-          authors: (p.authors || []).slice(0, 6).map(a => a.name).join(', '),
-          year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
-          arxivId: p.externalIds?.ArXiv || null,
-          citationCount: p.citationCount || 0,
-          source: 'semanticscholar', sources: ['semanticscholar'],
-          venue: p.venue || null, tags: p.fieldsOfStudy || [],
-        }))).catch(() => [])
+        .then(d => (d.data || []).filter(x => x.citedPaper?.paperId).map(({ citedPaper: p }) => {
+          const authorsList = (p.authors || []).slice(0, 8).map(a => a.name).filter(Boolean);
+          return {
+            id: 'ss:' + p.paperId, ssId: p.paperId,
+            title: stripMarkup(p.title) || '(Untitled)',
+            authorsList, authors: authorsList.join(', '),
+            year: p.year || null, doi: cleanDoi(p.externalIds?.DOI),
+            arxivId: p.externalIds?.ArXiv || null,
+            citationCount: p.citationCount || 0,
+            source: 'semanticscholar', sources: ['semanticscholar'],
+            venue: p.venue || null, docType: (p.publicationTypes || [])[0] || null,
+            oaUrl: p.openAccessPdf?.url || null, tags: p.fieldsOfStudy || [],
+          };
+        })).catch(() => [])
     );
   }
   const results = await Promise.allSettled(tasks);
@@ -710,8 +818,7 @@ async function enrichOA(node) {
   if (!url) return node;
   try {
     const w = await jfetch(url);
-    const oa = normalOA(w);
-    mergeNodeData(node, oa);
+    mergeNodeData(node, normalOA(w));
   } catch {}
   return node;
 }
@@ -844,9 +951,11 @@ function fitGraph() {
 async function doSearch() {
   const q = document.getElementById('s-in').value.trim();
   if (!q) return;
-  showLoad('Searching 5 scholarly sources…');
+  showLoad('Searching 6 scholarly sources…');
   try {
-    const res = await Promise.allSettled([searchOA(q), searchSS(q), searchAX(q), searchCR(q), searchEPMC(q)]);
+    const res = await Promise.allSettled([
+      searchOA(q), searchSS(q), searchHC(q), searchCR(q), searchAX(q), searchEPMC(q)
+    ]);
     const all = mergeResults(res.map(r => r.status === 'fulfilled' ? r.value : []));
     showResults(all);
   } finally { hideLoad(); }
@@ -857,7 +966,7 @@ function showResults(results) {
   document.getElementById('sb-cnt').textContent = results.length;
   const container = document.getElementById('results');
   if (!results.length) {
-    container.innerHTML = `<div class="sb-placeholder"><p>No matching papers found.</p></div>`;
+    container.innerHTML = `<div class="sb-placeholder"><p>No matching works found.</p></div>`;
     return;
   }
   container.innerHTML = results.map((r, i) => `
@@ -907,7 +1016,7 @@ async function pickResult(i, shouldClear = true) {
 async function expandCiters(id) {
   const nd = S.nodes.get(id);
   if (!nd || nd.expandedCiters) return;
-  showLoad('Fetching citing papers…');
+  showLoad('Fetching citing works…');
   try {
     await enrichOA(nd);
     const citers = await getCitedBy(nd);
@@ -917,7 +1026,7 @@ async function expandCiters(id) {
       const cId = addNode(c, nd.depth + 1);
       addEdge(cId, id);
     });
-    toast(`Added ${S.nodes.size - before} citing papers`);
+    toast(`Added ${S.nodes.size - before} citing works`);
     renderGraph();
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
@@ -960,6 +1069,7 @@ function closeDetail() {
 function showDetail(nd) {
   const doi = nd.doi ? `<a href="https://doi.org/${encodeURI(nd.doi)}" target="_blank">${esc(nd.doi)}</a>` : '—';
   const arxiv = nd.arxivId ? `<a href="https://arxiv.org/abs/${encodeURI(nd.arxivId)}" target="_blank">arXiv:${esc(nd.arxivId)}</a>` : '';
+  const openUrl = nd.oaUrl || nd.hcUrl || (nd.doi ? `https://doi.org/${nd.doi}` : null);
   const tagsHtml = (nd.tags || []).length
     ? `<div class="d-field"><div class="d-lbl">Topics / Tags</div><div class="d-tags">${nd.tags.map(t => `<span class="d-tag">${esc(t)}</span>`).join('')}</div></div>`
     : '';
@@ -967,8 +1077,8 @@ function showDetail(nd) {
   document.getElementById('d-body').innerHTML = `
     <div class="d-title">${esc(nd.title)}</div>
     ${nd.authors ? `<div class="d-field"><div class="d-lbl">Authors</div><div class="d-val">${esc(nd.authors)}</div></div>` : ''}
-    <div class="d-field"><div class="d-lbl">Year</div><div class="d-val">${nd.year || '—'}</div></div>
-    ${nd.venue ? `<div class="d-field"><div class="d-lbl">Venue</div><div class="d-val">${esc(nd.venue)}</div></div>` : ''}
+    <div class="d-field"><div class="d-lbl">Year · Type</div><div class="d-val">${nd.year || '—'}${nd.docType ? ` · ${esc(nd.docType)}` : ''}</div></div>
+    ${nd.venue ? `<div class="d-field"><div class="d-lbl">Venue / Repository</div><div class="d-val">${esc(nd.venue)}</div></div>` : ''}
     <div class="d-field"><div class="d-lbl">Times Cited</div><div class="d-val">${(nd.citationCount || 0).toLocaleString()}</div></div>
     <div class="d-field"><div class="d-lbl">DOI</div><div class="d-val">${doi}</div></div>
     ${arxiv ? `<div class="d-field"><div class="d-lbl">arXiv</div><div class="d-val">${arxiv}</div></div>` : ''}
@@ -977,19 +1087,19 @@ function showDetail(nd) {
     ${nd.abstract ? `<div class="d-field"><div class="d-lbl">Abstract</div><div class="d-val" style="opacity:.8;font-size:11px">${esc(nd.abstract.slice(0, 480))}${nd.abstract.length > 480 ? '…' : ''}</div></div>` : ''}
     <div class="d-acts">
       <button class="btn btn-p" id="d-exp-citers" ${nd.expandedCiters ? 'disabled' : ''}>
-        ${nd.expandedCiters ? '✓ Citing Papers Fetched' : '↳ Fetch Citing Papers (Descendants)'}
+        ${nd.expandedCiters ? '✓ Citing Works Fetched' : '↳ Fetch Citing Works (Descendants)'}
       </button>
       <button class="btn" id="d-exp-refs" ${nd.expandedRefs ? 'disabled' : ''}>
         ${nd.expandedRefs ? '✓ References Fetched' : '↰ Fetch References (Ancestry)'}
       </button>
       <button class="btn" id="d-exp-card">↓ Export Note Card (.md)</button>
-      ${nd.doi ? `<button class="btn" id="d-open-doi">↗ Open Paper</button>` : ''}
+      ${openUrl ? `<button class="btn" id="d-open-url">↗ Open Full Text / Record</button>` : ''}
     </div>`;
 
   document.getElementById('d-exp-citers').onclick = () => expandCiters(nd.id);
   document.getElementById('d-exp-refs').onclick = () => expandRefs(nd.id);
   document.getElementById('d-exp-card').onclick = () => exportSingleCard(nd.id);
-  if (nd.doi) document.getElementById('d-open-doi').onclick = () => window.open(`https://doi.org/${nd.doi}`, '_blank');
+  if (openUrl) document.getElementById('d-open-url').onclick = () => window.open(openUrl, '_blank');
 
   document.getElementById('detail').classList.add('open');
 }
@@ -1005,15 +1115,21 @@ function sanitizeTag(raw) {
     .replace(/^-+|-+$/g, '');
 }
 
+function extractSurname(authorStr) {
+  const s = String(authorStr || '').trim();
+  if (!s) return 'Anon';
+  const target = s.includes(',') ? s.split(',')[0].trim() : s;
+  const tok = target.split(/\s+/).pop() || '';
+  return tok.replace(/[^a-zA-Z0-9-]/g, '') || 'Anon';
+}
+
 function buildCitekeys() {
   const map = new Map();
   const counts = new Map();
 
   for (const node of S.nodes.values()) {
-    const firstAuthor = (node.authors || '').split(',')[0].trim();
-    const tokens = firstAuthor.split(/\s+/).filter(Boolean);
-    const surname = (tokens.length ? tokens[tokens.length - 1] : 'Anon')
-      .replace(/[^a-zA-Z0-9-]/g, '') || 'Anon';
+    const firstAuthor = (node.authorsList && node.authorsList[0]) || (node.authors || '').split(',')[0];
+    const surname = extractSurname(firstAuthor);
     const year = node.year || 'nd';
     const base = `@${surname}-${year}`;
 
@@ -1025,36 +1141,116 @@ function buildCitekeys() {
   return map;
 }
 
+function formatBibtex(node, citekey) {
+  const key = citekey.replace(/^@/, '');
+  const t = (node.docType || '').toLowerCase();
+  const entryType = t.includes('book-chapter') || t.includes('section') ? 'incollection'
+    : (t.includes('book') || t.includes('monograph')) ? 'book'
+    : (t.includes('dissertation') || t.includes('thesis')) ? 'phdthesis'
+    : t.includes('preprint') ? 'unpublished'
+    : 'article';
+
+  const authors = (node.authorsList?.length ? node.authorsList.join(' and ') : node.authors) || 'Unknown';
+  const rows = [
+    `@${entryType}{${key},`,
+    `  author = {${authors}},`,
+    `  title = {${node.title || 'Untitled'}},`,
+    node.year ? `  year = {${node.year}},` : null,
+    node.venue ? `  ${entryType === 'book' ? 'publisher' : 'journal'} = {${node.venue}},` : null,
+    node.volume ? `  volume = {${node.volume}},` : null,
+    node.issue ? `  number = {${node.issue}},` : null,
+    node.pages ? `  pages = {${String(node.pages).replace(/–|-/g, '--')}},` : null,
+    node.doi ? `  doi = {${node.doi}},` : null,
+    (!node.doi && (node.oaUrl || node.hcUrl)) ? `  url = {${node.oaUrl || node.hcUrl}},` : null,
+  ].filter(Boolean);
+  rows.push('}');
+  return rows.join('\n');
+}
+
+function formatChicago(node) {
+  const list = node.authorsList || [];
+  let authStr = 'Anonymous';
+  if (list.length === 1) authStr = list[0];
+  else if (list.length === 2) authStr = `${list[0]} and ${list[1]}`;
+  else if (list.length > 2) authStr = `${list[0]} et al.`;
+
+  const yr = node.year || 'n.d.';
+  const title = node.title || 'Untitled';
+  const isBook = /book|monograph|thesis|dissertation/i.test(node.docType || '');
+  const titlePart = isBook ? `*${title}*.` : `"${title}."`;
+  let venuePart = node.venue ? (isBook ? `${node.venue}` : `*${node.venue}*`) : '';
+  if (node.volume) venuePart += ` ${node.volume}`;
+  if (node.issue) venuePart += ` (${node.issue})`;
+  if (node.pages) venuePart += `: ${node.pages}`;
+  if (venuePart) venuePart += '.';
+  const loc = node.doi ? ` https://doi.org/${node.doi}.` : ((node.oaUrl || node.hcUrl) ? ` ${node.oaUrl || node.hcUrl}.` : '');
+
+  return `${authStr}. ${yr}. ${titlePart}${venuePart ? ' ' + venuePart : ''}${loc}`.replace(/\s+/g, ' ').trim();
+}
+
 function renderNoteCard(node, citekeys, extraTags = []) {
   const citekey = citekeys.get(node.id) || '@Anon-nd';
   const today = new Date().toISOString().slice(0, 10);
 
-  const tagSet = new Set(
-    [...(node.tags || []), ...extraTags].map(sanitizeTag).filter(Boolean)
-  );
+  const nodeTagList = (node.tags || []).map(sanitizeTag).filter(Boolean);
+  const tagSet = new Set([...nodeTagList, ...extraTags.map(sanitizeTag).filter(Boolean)]);
   if (tagSet.size === 0) tagSet.add('citation');
   const tagsYaml = `[${Array.from(tagSet).join(', ')}]`;
 
-  // Collect graph relationships (edge semantics: source cites target)
+  // Citation edges (source cites target)
   const references = [];
   const citedBy = [];
   for (const e of S.edges) {
     const src = e.source.id || e.source;
     const tgt = e.target.id || e.target;
     if (src === node.id && citekeys.has(tgt)) {
-      const tNode = S.nodes.get(tgt);
-      references.push(`- [[${citekeys.get(tgt)}]] — ${tNode?.title || ''}`);
+      const t = S.nodes.get(tgt);
+      references.push(`- [[${citekeys.get(tgt)}]] — *${t?.title || ''}* (${t?.year || 'n.d.'})`);
     }
     if (tgt === node.id && citekeys.has(src)) {
-      const sNode = S.nodes.get(src);
-      citedBy.push(`- [[${citekeys.get(src)}]] — ${sNode?.title || ''}`);
+      const s = S.nodes.get(src);
+      citedBy.push(`- [[${citekeys.get(src)}]] — *${s?.title || ''}* (${s?.year || 'n.d.'})`);
     }
   }
 
-  const links = [];
-  if (node.doi) links.push(`- **DOI:** https://doi.org/${node.doi}`);
-  if (node.arxivId) links.push(`- **arXiv:** https://arxiv.org/abs/${node.arxivId}`);
-  if (node.openAlexId) links.push(`- **OpenAlex:** https://openalex.org/${node.openAlexId}`);
+  // Topic similarity links across the current graph (for sparse humanities citation coverage)
+  const sharedTopicLinks = [];
+  if (nodeTagList.length) {
+    for (const other of S.nodes.values()) {
+      if (other.id === node.id) continue;
+      const otherTags = (other.tags || []).map(sanitizeTag);
+      const overlap = nodeTagList.filter(t => otherTags.includes(t));
+      if (overlap.length) {
+        sharedTopicLinks.push(`- [[${citekeys.get(other.id)}]] — *${other.title}* *(shared: ${overlap.slice(0, 2).join(', ')})*`);
+      }
+      if (sharedTopicLinks.length >= 6) break;
+    }
+  }
+
+  const totalDeg = references.length + citedBy.length;
+  const role = node.depth === 0 ? 'Seed / Root Work'
+    : totalDeg >= 3 ? 'Network Bridge / Hub'
+    : references.length > 0 && citedBy.length === 0 ? 'Foundational / Referenced Source'
+    : 'Citing Work';
+
+  const bibLines = [
+    `> [!info]- Bibliographic & Access Data`,
+    `> - **Citekey:** \`${citekey}\``,
+    node.docType ? `> - **Type:** ${node.docType}` : null,
+    `> - **Authors:** ${node.authors || 'Unknown'}`,
+    `> - **Published:** ${node.year || 'n.d.'}${node.pubDate ? ` (${node.pubDate})` : ''}`,
+    node.venue ? `> - **Venue / Repository:** ${node.venue}${node.volume ? `, Vol. ${node.volume}` : ''}${node.issue ? ` (${node.issue})` : ''}${node.pages ? `, pp. ${node.pages}` : ''}` : null,
+    node.publisher ? `> - **Publisher:** ${node.publisher}` : null,
+    node.language ? `> - **Language:** ${node.language}` : null,
+    `> - **Global Citations:** ${(node.citationCount || 0).toLocaleString()} · **Graph Depth:** ${node.depth} · **Role:** ${role}`,
+    node.doi ? `> - **DOI:** https://doi.org/${node.doi}` : null,
+    node.arxivId ? `> - **arXiv:** https://arxiv.org/abs/${node.arxivId}` : null,
+    (node.oaUrl || node.hcUrl) ? `> - **Full Text / OA:** ${node.oaUrl || node.hcUrl}` : null,
+    node.openAlexId ? `> - **OpenAlex:** https://openalex.org/${node.openAlexId}` : null,
+    `> - **Sources:** ${(node.sources || [node.source]).join(', ')}`,
+  ].filter(Boolean);
+
+  const bibtexIndented = formatBibtex(node, citekey).split('\n').map(l => `> ${l}`).join('\n');
 
   const lines = [
     '---',
@@ -1065,31 +1261,55 @@ function renderNoteCard(node, citekeys, extraTags = []) {
     '',
     `# ${node.title || '(Untitled)'}`,
     '',
-    `- **Authors:** ${node.authors || 'Unknown'}`,
-    `- **Year:** ${node.year || 'n.d.'}${node.pubDate ? ` (${node.pubDate})` : ''}`,
-    node.venue ? `- **Venue:** ${node.venue}` : null,
-    `- **Citations:** ${(node.citationCount || 0).toLocaleString()}`,
-    `- **Graph Depth:** ${node.depth}`,
-    `- **Sources:** ${(node.sources || [node.source]).join(', ')}`,
-    ...links,
+    ...bibLines,
     '',
-  ].filter(v => v !== null);
+    '> [!quote]- Formatted Citations (Chicago & BibTeX)',
+    `> **Chicago:** ${formatChicago(node)}`,
+    '>',
+    '> ```bibtex',
+    bibtexIndented,
+    '> ```',
+    '',
+  ];
 
   if (node.abstract) {
     lines.push('## Abstract', '', node.abstract, '');
   }
 
-  if (references.length || citedBy.length) {
-    lines.push('## Citation Network', '');
-    if (references.length) {
-      lines.push('### Cites (References)', ...references, '');
-    }
-    if (citedBy.length) {
-      lines.push('### Cited By', ...citedBy, '');
-    }
-  }
+  lines.push(
+    '## Citation Network',
+    '',
+    `- **In-Graph Connections:** ${references.length} references · ${citedBy.length} cited by`,
+    ''
+  );
 
-  lines.push('## Notes', '', '');
+  if (references.length) lines.push('### Cites (Ancestry / References)', ...references, '');
+  if (citedBy.length) lines.push('### Cited By (Descendants)', ...citedBy, '');
+  if (sharedTopicLinks.length) lines.push('### Related by Topic in Graph', ...sharedTopicLinks, '');
+
+  lines.push(
+    '## Reading & Synthesis Notes',
+    '',
+    '- [ ] Read full text & verify primary evidence',
+    '- [ ] Extract atomic claims / link to research questions',
+    '',
+    '### Thesis & Core Argument',
+    '- ',
+    '',
+    '### Primary Sources, Archive, or Evidence',
+    '- ',
+    '',
+    '### Methodology & Theoretical Frame',
+    '- ',
+    '',
+    '### Key Quotes & Page References',
+    '> "" (p. )',
+    '',
+    '### Critique & Connections',
+    '- ',
+    ''
+  );
+
   return { filename: `${citekey}.md`, content: lines.join('\n') };
 }
 
@@ -1105,7 +1325,7 @@ function updateExportPreview() {
   const citekeys = buildCitekeys();
   const firstNode = S.nodes.get(S.rootId) || S.nodes.values().next().value;
   const card = renderNoteCard(firstNode, citekeys, getExtraTags());
-  document.getElementById('exp-preview').textContent = card.content.slice(0, 650) + (card.content.length > 650 ? '\n…' : '');
+  document.getElementById('exp-preview').textContent = card.content.slice(0, 950) + (card.content.length > 950 ? '\n…' : '');
 }
 
 function exportSingleCard(id) {
@@ -1122,8 +1342,7 @@ function exportNoteCardsZip() {
   const citekeys = buildCitekeys();
   const extra = getExtraTags();
   const files = Array.from(S.nodes.values()).map(n => renderNoteCard(n, citekeys, extra));
-  const zipBlob = buildZip(files);
-  dlBlob('wyrm_note_cards.zip', zipBlob);
+  dlBlob('wyrm_note_cards.zip', buildZip(files));
   toast(`Exported ${files.length} Obsidian note cards (.zip)`);
 }
 
@@ -1141,9 +1360,9 @@ function exportCombinedMarkdown() {
 function exportCSVs() {
   if (S.nodes.size === 0) return;
   const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const nodeHeader = 'id,title,authors,year,doi,citationCount,depth,source,venue,tags\n';
+  const nodeHeader = 'id,title,authors,year,doi,docType,citationCount,depth,source,venue,tags\n';
   const nodeRows = Array.from(S.nodes.values()).map(n => [
-    n.id, n.title, n.authors, n.year, n.doi, n.citationCount || 0, n.depth,
+    n.id, n.title, n.authors, n.year, n.doi, n.docType, n.citationCount || 0, n.depth,
     (n.sources || [n.source]).join(';'), n.venue, (n.tags || []).join(';')
   ].map(quote).join(',')).join('\n');
 
@@ -1190,8 +1409,8 @@ function buildZip(files) {
     const lv = new DataView(lh);
     lv.setUint32(0, 0x04034b50, true);
     lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0x0800, true); // UTF-8 filename
-    lv.setUint16(8, 0, true);      // STORE
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
     lv.setUint16(10, 0, true);
     lv.setUint16(12, 0x5421, true);
     lv.setUint32(14, crc, true);
