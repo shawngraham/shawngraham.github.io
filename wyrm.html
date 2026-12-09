@@ -57,7 +57,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 }
 
 .searchbar{
-  flex:1;display:flex;gap:7px;max-width:580px
+  flex:1;display:flex;gap:7px;max-width:540px
 }
 .searchbar input{
   flex:1;
@@ -72,13 +72,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .btn{
   background:transparent;border:1px solid var(--border);
   color:var(--dim);font-family:var(--font-m);font-size:11px;
-  padding:6px 12px;cursor:pointer;letter-spacing:.06em;
+  padding:6px 11px;cursor:pointer;letter-spacing:.06em;
   text-transform:uppercase;transition:all .15s;white-space:nowrap
 }
 .btn:hover{border-color:var(--amber);color:var(--amber)}
 .btn:disabled{opacity:.3;pointer-events:none}
 .btn-p{background:var(--amber);border-color:var(--amber);color:#000;font-weight:500}
 .btn-p:hover{background:var(--amber-hi);border-color:var(--amber-hi);color:#000}
+.btn.active{border-color:var(--amber-hi);color:var(--amber-hi);background:rgba(200,135,42,.12)}
 
 .hdr-right{display:flex;gap:5px;margin-left:auto}
 
@@ -156,22 +157,39 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   box-shadow:0 12px 36px rgba(0,0,0,0.85);width:320px
 }
 .modal.open{display:block}
-#export-modal{width:440px;right:90px}
+#export-modal{width:460px;right:90px}
 .set-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:8px}
 .set-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 9px;font-family:var(--font-m);font-size:12px;margin-bottom:10px;outline:none}
 .set-input:focus{border-color:var(--amber)}
 .set-hint{font-size:10px;color:var(--dim);line-height:1.45;margin-bottom:12px}
+.exp-scope{display:flex;gap:6px;margin-bottom:12px}
+.exp-scope .btn{flex:1;text-align:center;font-size:10px;padding:7px 8px}
 .exp-group{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
 .exp-preview{
   background:var(--bg);border:1px solid var(--border);
   padding:9px;font-size:10px;color:var(--dim);
-  max-height:180px;overflow:auto;white-space:pre-wrap;
+  max-height:175px;overflow:auto;white-space:pre-wrap;
   line-height:1.45;margin-bottom:12px
 }
 
 /* ── GRAPH AREA ─────────────────────────────────────────── */
 #graph{flex:1;position:relative;overflow:hidden}
 #gsvg{width:100%;height:100%}
+
+/* ── MODE BANNER ────────────────────────────────────────── */
+#mode-banner{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  background:rgba(13,18,25,.92);border:1px solid var(--amber);
+  padding:6px 12px;font-size:11px;color:var(--amber-hi);
+  display:none;align-items:center;gap:10px;z-index:25;
+  box-shadow:0 4px 16px rgba(0,0,0,.6)
+}
+#mode-banner.on{display:flex}
+#mode-cancel{
+  background:none;border:none;color:var(--dim);cursor:pointer;
+  font-family:var(--font-m);font-size:11px;text-transform:uppercase
+}
+#mode-cancel:hover{color:var(--text)}
 
 /* ── EMPTY STATE ────────────────────────────────────────── */
 #empty{
@@ -207,7 +225,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
 /* ── DETAIL PANEL ───────────────────────────────────────── */
 #detail{
-  position:absolute;right:0;top:0;bottom:0;width:345px;
+  position:absolute;right:0;top:0;bottom:0;width:350px;
   background:var(--bg2);border-left:1px solid var(--border);
   transform:translateX(100%);transition:transform .22s ease;
   overflow-y:auto;z-index:10
@@ -241,17 +259,28 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 .d-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
 .d-tag{font-size:9.5px;padding:2px 6px;background:var(--bg3);border:1px solid var(--border);color:var(--dim)}
 .d-acts{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+.d-acts-row{display:flex;gap:6px}
+.d-acts-row .btn{flex:1}
 
 /* ── STATS BAR ──────────────────────────────────────────── */
 #stats{
   position:absolute;bottom:0;left:0;right:0;
   display:flex;align-items:center;gap:18px;
   padding:6px 14px;
-  background:rgba(8,11,14,.85);backdrop-filter:blur(4px);
+  background:rgba(8,11,14,.88);backdrop-filter:blur(4px);
   border-top:1px solid var(--border);
   font-size:10.5px;color:var(--dim);pointer-events:none
 }
 .sv{color:var(--amber)}
+#st-sel-wrap{display:none;align-items:center;gap:8px;pointer-events:auto}
+#st-sel-wrap.on{display:flex}
+#st-clr{
+  background:none;border:1px solid var(--border);color:var(--dim);
+  font-family:var(--font-m);font-size:9.5px;padding:1px 6px;
+  cursor:pointer;text-transform:uppercase
+}
+#st-clr:hover{border-color:var(--amber);color:var(--amber)}
+.st-hint{margin-left:auto;font-size:9.5px;opacity:.55}
 
 /* ── ZOOM CONTROLS ──────────────────────────────────────── */
 #zctrl{
@@ -288,14 +317,23 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 #toast.on{opacity:1}
 
 /* ── D3 ELEMENTS ────────────────────────────────────────── */
-.link{stroke:#243340;stroke-opacity:.75;fill:none;stroke-width:1.2}
+.link{stroke:#243340;stroke-opacity:.75;fill:none;stroke-width:1.2;transition:stroke-opacity .2s,stroke-width .2s}
+.link.dimmed{stroke-opacity:.16}
+.link.in-path{stroke:var(--amber-hi);stroke-opacity:.95;stroke-width:2.5}
+.link.in-selection{stroke:var(--amber);stroke-opacity:.7;stroke-width:1.8}
+
+.node{transition:opacity .2s}
 .node circle{cursor:pointer}
 .node text{
   font-family:var(--font-m);font-size:9px;
   fill:var(--dim);pointer-events:none;
   text-anchor:middle
 }
-.node.selected circle{filter:drop-shadow(0 0 7px currentColor)}
+.node.selected circle.core{filter:drop-shadow(0 0 7px currentColor)}
+.node .sel-ring{opacity:0;pointer-events:none;transition:opacity .18s}
+.node.in-export .sel-ring{opacity:1}
+.node.dimmed{opacity:.28}
+.node.in-export text{fill:var(--text)}
 
 /* legend */
 #legend{
@@ -331,6 +369,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   </div>
 
   <div class="hdr-right">
+    <button class="btn" id="sel-mode-btn" title="Click nodes to toggle them for export">✦ Select</button>
     <button class="btn" id="set-btn">Settings</button>
     <button class="btn" id="dl-btn" disabled>↓ Export</button>
     <button class="btn" id="rst-btn">Reset</button>
@@ -348,10 +387,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
 <!-- EXPORT MODAL -->
 <div id="export-modal" class="modal">
-  <div class="set-label">Export Citation Network</div>
-  <div class="set-label" style="color:var(--dim);margin-top:4px">Extra Obsidian Tags (comma-separated)</div>
+  <div class="set-label">Export Scope</div>
+  <div class="exp-scope">
+    <button class="btn" id="scope-sel-btn">Selected / Path (0)</button>
+    <button class="btn" id="scope-all-btn">Entire Graph (0)</button>
+  </div>
+  <div class="set-label" style="color:var(--dim)">Extra Obsidian Tags (comma-separated)</div>
   <input type="text" id="exp-tags" class="set-input" placeholder="e.g. literature-note, historiography" value="">
-  <div class="set-label" style="color:var(--dim)">Note Card Preview (First Paper)</div>
+  <div class="set-label" style="color:var(--dim)">Note Card Preview (First Paper in Scope)</div>
   <pre id="exp-preview" class="exp-preview"></pre>
   <div class="exp-group">
     <button class="btn btn-p" id="exp-zip-btn">↓ Export Obsidian Note Cards (.zip)</button>
@@ -371,9 +414,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 
   <div id="graph">
     <svg id="gsvg"></svg>
+    <div id="mode-banner">
+      <span id="mode-txt"></span>
+      <button id="mode-cancel">Cancel</button>
+    </div>
     <div id="empty">
       <div class="e-title">Select a paper to trace its wyrm</div>
-      <div class="e-sub">Search · Select · Expand</div>
+      <div class="e-sub">Search · Select · Plot Path · Export</div>
     </div>
     <div id="loading">
       <svg class="spin" width="46" height="46" viewBox="0 0 46 46">
@@ -390,12 +437,18 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
       <div class="leg-row"><div class="leg-dot" style="background:#c8872a"></div><span>Depth 1</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#267a6e"></div><span>Depth 2</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#7a4ab0"></div><span>Depth 3+</span></div>
+      <div class="leg-row"><div class="leg-dot" style="border:2px solid #e8a840;background:transparent"></div><span>Plotted / Selected</span></div>
       <div class="leg-row" style="margin-top:3px;font-size:9px;opacity:.8">Arrow: citing → cited</div>
     </div>
     <div id="stats">
       <span>Nodes: <span class="sv" id="st-n">0</span></span>
       <span>Edges: <span class="sv" id="st-e">0</span></span>
       <span>Max depth: <span class="sv" id="st-d">0</span></span>
+      <span id="st-sel-wrap">
+        <span>Selected: <span class="sv" id="st-sel">0</span></span>
+        <button id="st-clr" title="Clear selection & plotted path">Clear</button>
+      </span>
+      <span class="st-hint">Shift+Click nodes to select</span>
     </div>
     <div id="zctrl">
       <button class="zbtn" id="z-in" title="Zoom In">+</button>
@@ -435,6 +488,12 @@ const S = {
   g: null,
   selId: null,
   maxDepth: 0,
+  // Selection & Path Plotting
+  exportSet: new Set(),
+  plottedEdges: new Set(), // "sourceId->targetId"
+  selectMode: false,
+  pathStart: null,
+  exportScope: 'all', // 'selected' | 'all'
 };
 let _results = [];
 
@@ -626,7 +685,6 @@ async function searchCR(q) {
   } catch { return []; }
 }
 
-// Humanities Commons / Knowledge Commons Works (InvenioRDM repository)
 async function searchHC(q) {
   try {
     const d = await jfetch(`${CFG.HC}/records?q=${enc(q)}&size=10`);
@@ -823,6 +881,162 @@ async function enrichOA(node) {
   return node;
 }
 
+// ── PATH PLOTTING & SELECTION ────────────────────────────
+
+function bfsPath(startId, endId, mode) {
+  // mode: 'forward' (src->tgt), 'backward' (tgt->src), 'undirected'
+  const adj = new Map();
+  const push = (u, v, edgeKey) => {
+    if (!adj.has(u)) adj.set(u, []);
+    adj.get(u).push({ next: v, edgeKey });
+  };
+
+  for (const e of S.edges) {
+    const key = `${e.source}->${e.target}`;
+    if (mode === 'forward' || mode === 'undirected') push(e.source, e.target, key);
+    if (mode === 'backward' || mode === 'undirected') push(e.target, e.source, key);
+  }
+
+  const queue = [startId];
+  const prev = new Map([[startId, null]]);
+
+  while (queue.length) {
+    const curr = queue.shift();
+    if (curr === endId) {
+      const nodes = [];
+      const edges = [];
+      let cur = endId;
+      while (cur !== null) {
+        nodes.unshift(cur);
+        const step = prev.get(cur);
+        if (step) {
+          edges.push(step.edgeKey);
+          cur = step.from;
+        } else {
+          cur = null;
+        }
+      }
+      return { nodes, edges };
+    }
+    for (const { next, edgeKey } of (adj.get(curr) || [])) {
+      if (!prev.has(next)) {
+        prev.set(next, { from: curr, edgeKey });
+        queue.push(next);
+      }
+    }
+  }
+  return null;
+}
+
+function plotPathBetween(startId, endId) {
+  if (!startId || !endId || !S.nodes.has(startId) || !S.nodes.has(endId)) return;
+  if (startId === endId) {
+    S.exportSet.add(startId);
+    updateSelectionStyles();
+    toast('Added node to export selection');
+    return;
+  }
+
+  const res =
+    bfsPath(startId, endId, 'forward') ||
+    bfsPath(startId, endId, 'backward') ||
+    bfsPath(startId, endId, 'undirected');
+
+  if (res) {
+    res.nodes.forEach(id => S.exportSet.add(id));
+    res.edges.forEach(k => S.plottedEdges.add(k));
+    toast(`Plotted path: ${res.nodes.length} papers (${S.exportSet.size} selected total)`);
+  } else {
+    S.exportSet.add(startId);
+    S.exportSet.add(endId);
+    toast('No citation path connects these papers — added both to selection');
+  }
+  updateSelectionStyles();
+}
+
+function toggleExportNode(id) {
+  if (!S.nodes.has(id)) return;
+  if (S.exportSet.has(id)) {
+    S.exportSet.delete(id);
+  } else {
+    S.exportSet.add(id);
+  }
+  updateSelectionStyles();
+}
+
+function clearExportSelection() {
+  S.exportSet.clear();
+  S.plottedEdges.clear();
+  cancelPathMode();
+  updateSelectionStyles();
+  if (S.selId && S.nodes.has(S.selId)) showDetail(S.nodes.get(S.selId));
+}
+
+function startPathMode(fromId) {
+  S.pathStart = fromId;
+  const nd = S.nodes.get(fromId);
+  const label = (nd?.title || 'paper').slice(0, 32);
+  document.getElementById('mode-txt').textContent = `Path from "${label}…" — click destination node (Esc to cancel)`;
+  document.getElementById('mode-banner').classList.add('on');
+}
+
+function cancelPathMode() {
+  S.pathStart = null;
+  if (!S.selectMode) {
+    document.getElementById('mode-banner').classList.remove('on');
+  } else {
+    document.getElementById('mode-txt').textContent = 'Select Mode active — click nodes to add/remove for export';
+  }
+}
+
+function toggleSelectMode(force) {
+  S.selectMode = force !== undefined ? force : !S.selectMode;
+  document.getElementById('sel-mode-btn').classList.toggle('active', S.selectMode);
+  if (S.selectMode && !S.pathStart) {
+    document.getElementById('mode-txt').textContent = 'Select Mode active — click nodes to add/remove for export';
+    document.getElementById('mode-banner').classList.add('on');
+  } else if (!S.selectMode && !S.pathStart) {
+    document.getElementById('mode-banner').classList.remove('on');
+  }
+}
+
+function updateSelectionStyles() {
+  const hasSel = S.exportSet.size > 0;
+
+  if (S.g) {
+    S.g.selectAll('.node')
+      .classed('in-export', d => S.exportSet.has(d.id))
+      .classed('dimmed', d => hasSel && !S.exportSet.has(d.id));
+
+    S.g.selectAll('.link')
+      .each(function(d) {
+        const src = d.source.id || d.source;
+        const tgt = d.target.id || d.target;
+        const key = `${src}->${tgt}`;
+        const isPath = S.plottedEdges.has(key) && S.exportSet.has(src) && S.exportSet.has(tgt);
+        const isSel = !isPath && S.exportSet.has(src) && S.exportSet.has(tgt);
+        d3.select(this)
+          .classed('in-path', isPath)
+          .classed('in-selection', isSel)
+          .classed('dimmed', hasSel && !isPath && !isSel)
+          .attr('marker-end', (isPath || isSel) ? 'url(#arr-hi)' : 'url(#arr)');
+      });
+  }
+
+  document.getElementById('st-sel').textContent = S.exportSet.size;
+  document.getElementById('st-sel-wrap').classList.toggle('on', hasSel);
+  document.getElementById('dl-btn').textContent = hasSel ? `↓ Export (${S.exportSet.size})` : '↓ Export';
+
+  if (S.selId && S.nodes.has(S.selId)) {
+    const btn = document.getElementById('d-tog-sel');
+    if (btn) {
+      const inSet = S.exportSet.has(S.selId);
+      btn.textContent = inSet ? '✓ Selected for Export' : '+ Add to Export Selection';
+      btn.classList.toggle('active', inSet);
+    }
+  }
+}
+
 // ── GRAPH LOGIC ──────────────────────────────────────────
 
 function findExistingNode(data) {
@@ -894,10 +1108,32 @@ function renderGraph() {
       .on('start', (e, d) => { if (!e.active) S.sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
       .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
       .on('end', (e, d) => { if (!e.active) S.sim.alphaTarget(0); d.fx = null; d.fy = null; }))
-    .on('click', (e, d) => { e.stopPropagation(); selectNode(d.id); })
+    .on('click', (e, d) => {
+      e.stopPropagation();
+      if (S.pathStart) {
+        const start = S.pathStart;
+        cancelPathMode();
+        plotPathBetween(start, d.id);
+        selectNode(d.id);
+      } else if (e.shiftKey || S.selectMode) {
+        toggleExportNode(d.id);
+        selectNode(d.id);
+      } else {
+        selectNode(d.id);
+      }
+    })
     .on('mouseover', showTip).on('mousemove', moveTip).on('mouseout', hideTip);
 
+  // Selection / Path halo ring
   node.append('circle')
+    .attr('class', 'sel-ring')
+    .attr('r', d => getRadius(d) + 6)
+    .attr('fill', 'none')
+    .attr('stroke', '#e8a840')
+    .attr('stroke-width', 2.4);
+
+  node.append('circle')
+    .attr('class', 'core')
     .attr('r', d => getRadius(d))
     .attr('fill', d => DEPTH_COLORS[Math.min(d.depth, 5)])
     .attr('fill-opacity', 0.85)
@@ -905,13 +1141,13 @@ function renderGraph() {
     .attr('stroke-width', 2);
 
   node.filter(d => d.expandedCiters || d.expandedRefs).append('circle')
-    .attr('r', d => getRadius(d) + 5)
+    .attr('r', d => getRadius(d) + 3.5)
     .attr('fill', 'none')
     .attr('stroke', d => DEPTH_COLORS[Math.min(d.depth, 5)])
-    .attr('stroke-width', 1).attr('stroke-opacity', 0.35).attr('stroke-dasharray', '3 2');
+    .attr('stroke-width', 1).attr('stroke-opacity', 0.4).attr('stroke-dasharray', '3 2');
 
   node.append('text')
-    .attr('dy', d => getRadius(d) + 12)
+    .attr('dy', d => getRadius(d) + 14)
     .text(d => (d.title || '').slice(0, 22) + (d.title?.length > 22 ? '…' : ''));
 
   S.sim.on('tick', () => {
@@ -926,7 +1162,9 @@ function renderGraph() {
     });
     node.attr('transform', d => `translate(${d.x},${d.y})`);
   });
+
   updateStats();
+  updateSelectionStyles();
 }
 
 function fitGraph() {
@@ -989,6 +1227,7 @@ async function pickResult(i, shouldClear = true) {
   const paper = { ..._results[i] };
   if (shouldClear) {
     S.nodes.clear(); S.edges.length = 0; S.maxDepth = 0;
+    S.exportSet.clear(); S.plottedEdges.clear(); cancelPathMode();
     closeDetail();
   }
 
@@ -1073,6 +1312,8 @@ function showDetail(nd) {
   const tagsHtml = (nd.tags || []).length
     ? `<div class="d-field"><div class="d-lbl">Topics / Tags</div><div class="d-tags">${nd.tags.map(t => `<span class="d-tag">${esc(t)}</span>`).join('')}</div></div>`
     : '';
+  const inSet = S.exportSet.has(nd.id);
+  const showToRoot = S.rootId && S.rootId !== nd.id && S.nodes.has(S.rootId);
 
   document.getElementById('d-body').innerHTML = `
     <div class="d-title">${esc(nd.title)}</div>
@@ -1086,6 +1327,13 @@ function showDetail(nd) {
     ${tagsHtml}
     ${nd.abstract ? `<div class="d-field"><div class="d-lbl">Abstract</div><div class="d-val" style="opacity:.8;font-size:11px">${esc(nd.abstract.slice(0, 480))}${nd.abstract.length > 480 ? '…' : ''}</div></div>` : ''}
     <div class="d-acts">
+      <button class="btn ${inSet ? 'active' : ''}" id="d-tog-sel">
+        ${inSet ? '✓ Selected for Export' : '+ Add to Export Selection'}
+      </button>
+      <div class="d-acts-row">
+        <button class="btn" id="d-plot-from">⌖ Plot Path…</button>
+        ${showToRoot ? `<button class="btn" id="d-plot-root">⌖ Path to Root</button>` : ''}
+      </div>
       <button class="btn btn-p" id="d-exp-citers" ${nd.expandedCiters ? 'disabled' : ''}>
         ${nd.expandedCiters ? '✓ Citing Works Fetched' : '↳ Fetch Citing Works (Descendants)'}
       </button>
@@ -1096,6 +1344,9 @@ function showDetail(nd) {
       ${openUrl ? `<button class="btn" id="d-open-url">↗ Open Full Text / Record</button>` : ''}
     </div>`;
 
+  document.getElementById('d-tog-sel').onclick = () => toggleExportNode(nd.id);
+  document.getElementById('d-plot-from').onclick = () => startPathMode(nd.id);
+  if (showToRoot) document.getElementById('d-plot-root').onclick = () => plotPathBetween(nd.id, S.rootId);
   document.getElementById('d-exp-citers').onclick = () => expandCiters(nd.id);
   document.getElementById('d-exp-refs').onclick = () => expandRefs(nd.id);
   document.getElementById('d-exp-card').onclick = () => exportSingleCard(nd.id);
@@ -1123,11 +1374,11 @@ function extractSurname(authorStr) {
   return tok.replace(/[^a-zA-Z0-9-]/g, '') || 'Anon';
 }
 
-function buildCitekeys() {
+function buildCitekeys(nodesList) {
   const map = new Map();
   const counts = new Map();
 
-  for (const node of S.nodes.values()) {
+  for (const node of nodesList) {
     const firstAuthor = (node.authorsList && node.authorsList[0]) || (node.authors || '').split(',')[0];
     const surname = extractSurname(firstAuthor);
     const year = node.year || 'nd';
@@ -1135,7 +1386,7 @@ function buildCitekeys() {
 
     const n = (counts.get(base) || 0) + 1;
     counts.set(base, n);
-    const suffix = n === 1 ? '' : String.fromCharCode(95 + n); // 2->'a', 3->'b'...
+    const suffix = n === 1 ? '' : String.fromCharCode(95 + n);
     map.set(node.id, `${base}${suffix}`);
   }
   return map;
@@ -1188,7 +1439,7 @@ function formatChicago(node) {
   return `${authStr}. ${yr}. ${titlePart}${venuePart ? ' ' + venuePart : ''}${loc}`.replace(/\s+/g, ' ').trim();
 }
 
-function renderNoteCard(node, citekeys, extraTags = []) {
+function renderNoteCard(node, citekeys, extraTags = [], scopeIds = null) {
   const citekey = citekeys.get(node.id) || '@Anon-nd';
   const today = new Date().toISOString().slice(0, 10);
 
@@ -1197,12 +1448,14 @@ function renderNoteCard(node, citekeys, extraTags = []) {
   if (tagSet.size === 0) tagSet.add('citation');
   const tagsYaml = `[${Array.from(tagSet).join(', ')}]`;
 
-  // Citation edges (source cites target)
+  const allowed = scopeIds || new Set(S.nodes.keys());
   const references = [];
   const citedBy = [];
+
   for (const e of S.edges) {
     const src = e.source.id || e.source;
     const tgt = e.target.id || e.target;
+    if (!allowed.has(src) || !allowed.has(tgt)) continue;
     if (src === node.id && citekeys.has(tgt)) {
       const t = S.nodes.get(tgt);
       references.push(`- [[${citekeys.get(tgt)}]] — *${t?.title || ''}* (${t?.year || 'n.d.'})`);
@@ -1213,11 +1466,10 @@ function renderNoteCard(node, citekeys, extraTags = []) {
     }
   }
 
-  // Topic similarity links across the current graph (for sparse humanities citation coverage)
   const sharedTopicLinks = [];
   if (nodeTagList.length) {
     for (const other of S.nodes.values()) {
-      if (other.id === node.id) continue;
+      if (other.id === node.id || !allowed.has(other.id)) continue;
       const otherTags = (other.tags || []).map(sanitizeTag);
       const overlap = nodeTagList.filter(t => otherTags.includes(t));
       if (overlap.length) {
@@ -1279,13 +1531,13 @@ function renderNoteCard(node, citekeys, extraTags = []) {
   lines.push(
     '## Citation Network',
     '',
-    `- **In-Graph Connections:** ${references.length} references · ${citedBy.length} cited by`,
+    `- **Exported Graph Connections:** ${references.length} references · ${citedBy.length} cited by`,
     ''
   );
 
   if (references.length) lines.push('### Cites (Ancestry / References)', ...references, '');
   if (citedBy.length) lines.push('### Cited By (Descendants)', ...citedBy, '');
-  if (sharedTopicLinks.length) lines.push('### Related by Topic in Graph', ...sharedTopicLinks, '');
+  if (sharedTopicLinks.length) lines.push('### Related by Topic', ...sharedTopicLinks, '');
 
   lines.push(
     '## Reading & Synthesis Notes',
@@ -1313,6 +1565,16 @@ function renderNoteCard(node, citekeys, extraTags = []) {
   return { filename: `${citekey}.md`, content: lines.join('\n') };
 }
 
+function getScopedExportData() {
+  const useSelected = S.exportScope === 'selected' && S.exportSet.size > 0;
+  const nodes = useSelected
+    ? Array.from(S.exportSet).map(id => S.nodes.get(id)).filter(Boolean)
+    : Array.from(S.nodes.values());
+  const scopeIds = new Set(nodes.map(n => n.id));
+  const edges = S.edges.filter(e => scopeIds.has(e.source) && scopeIds.has(e.target));
+  return { nodes, edges, scopeIds, useSelected };
+}
+
 function getExtraTags() {
   return document.getElementById('exp-tags').value
     .split(',')
@@ -1320,60 +1582,91 @@ function getExtraTags() {
     .filter(Boolean);
 }
 
+function openExportModal() {
+  S.exportScope = S.exportSet.size > 0 ? 'selected' : 'all';
+  refreshExportModal();
+  toggleModal('export-modal', true);
+}
+
+function refreshExportModal() {
+  const selBtn = document.getElementById('scope-sel-btn');
+  const allBtn = document.getElementById('scope-all-btn');
+  selBtn.textContent = `Selected / Path (${S.exportSet.size})`;
+  allBtn.textContent = `Entire Graph (${S.nodes.size})`;
+  selBtn.disabled = S.exportSet.size === 0;
+
+  if (S.exportSet.size === 0) S.exportScope = 'all';
+  selBtn.classList.toggle('active', S.exportScope === 'selected');
+  allBtn.classList.toggle('active', S.exportScope === 'all');
+
+  updateExportPreview();
+}
+
 function updateExportPreview() {
-  if (S.nodes.size === 0) return;
-  const citekeys = buildCitekeys();
-  const firstNode = S.nodes.get(S.rootId) || S.nodes.values().next().value;
-  const card = renderNoteCard(firstNode, citekeys, getExtraTags());
+  const { nodes, scopeIds } = getScopedExportData();
+  if (nodes.length === 0) {
+    document.getElementById('exp-preview').textContent = '';
+    return;
+  }
+  const citekeys = buildCitekeys(nodes);
+  const firstNode = (S.exportScope === 'all' && S.nodes.get(S.rootId)) || nodes[0];
+  const card = renderNoteCard(firstNode, citekeys, getExtraTags(), scopeIds);
   document.getElementById('exp-preview').textContent = card.content.slice(0, 950) + (card.content.length > 950 ? '\n…' : '');
 }
 
 function exportSingleCard(id) {
   const node = S.nodes.get(id);
   if (!node) return;
-  const citekeys = buildCitekeys();
+  const allNodes = Array.from(S.nodes.values());
+  const citekeys = buildCitekeys(allNodes);
   const card = renderNoteCard(node, citekeys, getExtraTags());
   dlBlob(card.filename, new Blob([card.content], { type: 'text/markdown;charset=utf-8;' }));
   toast(`Exported ${card.filename}`);
 }
 
 function exportNoteCardsZip() {
-  if (S.nodes.size === 0) return;
-  const citekeys = buildCitekeys();
+  const { nodes, scopeIds, useSelected } = getScopedExportData();
+  if (nodes.length === 0) return;
+  const citekeys = buildCitekeys(nodes);
   const extra = getExtraTags();
-  const files = Array.from(S.nodes.values()).map(n => renderNoteCard(n, citekeys, extra));
-  dlBlob('wyrm_note_cards.zip', buildZip(files));
+  const files = nodes.map(n => renderNoteCard(n, citekeys, extra, scopeIds));
+  const fname = useSelected ? 'wyrm_path_cards.zip' : 'wyrm_note_cards.zip';
+  dlBlob(fname, buildZip(files));
   toast(`Exported ${files.length} Obsidian note cards (.zip)`);
 }
 
 function exportCombinedMarkdown() {
-  if (S.nodes.size === 0) return;
-  const citekeys = buildCitekeys();
+  const { nodes, scopeIds, useSelected } = getScopedExportData();
+  if (nodes.length === 0) return;
+  const citekeys = buildCitekeys(nodes);
   const extra = getExtraTags();
-  const combined = Array.from(S.nodes.values())
-    .map(n => renderNoteCard(n, citekeys, extra).content)
+  const combined = nodes
+    .map(n => renderNoteCard(n, citekeys, extra, scopeIds).content)
     .join('\n\n========================================\n\n');
-  dlBlob('wyrm_note_cards.md', new Blob([combined], { type: 'text/markdown;charset=utf-8;' }));
-  toast('Exported combined note cards (.md)');
+  const fname = useSelected ? 'wyrm_path_cards.md' : 'wyrm_note_cards.md';
+  dlBlob(fname, new Blob([combined], { type: 'text/markdown;charset=utf-8;' }));
+  toast(`Exported ${nodes.length} combined note cards (.md)`);
 }
 
 function exportCSVs() {
-  if (S.nodes.size === 0) return;
+  const { nodes, edges, useSelected } = getScopedExportData();
+  if (nodes.length === 0) return;
   const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const nodeHeader = 'id,title,authors,year,doi,docType,citationCount,depth,source,venue,tags\n';
-  const nodeRows = Array.from(S.nodes.values()).map(n => [
+  const nodeRows = nodes.map(n => [
     n.id, n.title, n.authors, n.year, n.doi, n.docType, n.citationCount || 0, n.depth,
     (n.sources || [n.source]).join(';'), n.venue, (n.tags || []).join(';')
   ].map(quote).join(',')).join('\n');
 
-  dlBlob('wyrm_nodes.csv', new Blob([nodeHeader + nodeRows], { type: 'text/csv;charset=utf-8;' }));
+  const prefix = useSelected ? 'wyrm_path' : 'wyrm';
+  dlBlob(`${prefix}_nodes.csv`, new Blob([nodeHeader + nodeRows], { type: 'text/csv;charset=utf-8;' }));
 
   setTimeout(() => {
     const edgeHeader = 'source,target\n';
-    const edgeRows = S.edges.map(e => [e.source, e.target].map(quote).join(',')).join('\n');
-    dlBlob('wyrm_edges.csv', new Blob([edgeHeader + edgeRows], { type: 'text/csv;charset=utf-8;' }));
+    const edgeRows = edges.map(e => [e.source, e.target].map(quote).join(',')).join('\n');
+    dlBlob(`${prefix}_edges.csv`, new Blob([edgeHeader + edgeRows], { type: 'text/csv;charset=utf-8;' }));
   }, 250);
-  toast('Exported Nodes & Edges CSVs');
+  toast(`Exported ${nodes.length} nodes & ${edges.length} edges CSVs`);
 }
 
 // ── ZERO-DEPENDENCY STORE ZIP BUILDER ────────────────────
@@ -1499,20 +1792,38 @@ function updateStats() {
 function init() {
   S.svg = d3.select('#gsvg');
   S.zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', e => S.g.attr('transform', e.transform));
-  S.svg.call(S.zoom).on('click', closeDetail);
+  S.svg.call(S.zoom).on('click', () => {
+    if (S.pathStart) cancelPathMode();
+    closeDetail();
+  });
 
-  S.svg.append('defs').append('marker')
+  const defs = S.svg.append('defs');
+  defs.append('marker')
     .attr('id', 'arr').attr('viewBox', '0 -5 10 10')
     .attr('refX', 5).attr('orient', 'auto')
     .attr('markerWidth', 5).attr('markerHeight', 5)
     .append('path').attr('d', 'M0,-5L10,0L0,5').attr('fill', '#3b5163');
 
+  defs.append('marker')
+    .attr('id', 'arr-hi').attr('viewBox', '0 -5 10 10')
+    .attr('refX', 5).attr('orient', 'auto')
+    .attr('markerWidth', 6).attr('markerHeight', 6)
+    .append('path').attr('d', 'M0,-5L10,0L0,5').attr('fill', '#e8a840');
+
   S.g = S.svg.append('g');
 
   document.getElementById('s-btn').onclick = doSearch;
   document.getElementById('s-in').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+  document.getElementById('sel-mode-btn').onclick = () => toggleSelectMode();
+  document.getElementById('mode-cancel').onclick = () => {
+    if (S.pathStart) cancelPathMode();
+    else toggleSelectMode(false);
+  };
+  document.getElementById('st-clr').onclick = clearExportSelection;
   document.getElementById('set-btn').onclick = () => toggleModal('settings-modal');
-  document.getElementById('dl-btn').onclick = () => { updateExportPreview(); toggleModal('export-modal'); };
+  document.getElementById('dl-btn').onclick = openExportModal;
+  document.getElementById('scope-sel-btn').onclick = () => { S.exportScope = 'selected'; refreshExportModal(); };
+  document.getElementById('scope-all-btn').onclick = () => { S.exportScope = 'all'; refreshExportModal(); };
   document.getElementById('exp-tags').oninput = updateExportPreview;
   document.getElementById('exp-zip-btn').onclick = exportNoteCardsZip;
   document.getElementById('exp-md-btn').onclick = exportCombinedMarkdown;
@@ -1523,6 +1834,13 @@ function init() {
   document.getElementById('z-out').onclick = () => S.svg.transition().call(S.zoom.scaleBy, 0.7);
   document.getElementById('z-fit').onclick = fitGraph;
   document.getElementById('leg-btn').onclick = () => document.getElementById('legend').classList.toggle('on');
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (S.pathStart) cancelPathMode();
+      else if (S.selectMode) toggleSelectMode(false);
+    }
+  });
 }
 
 function showTip(e, d) {
