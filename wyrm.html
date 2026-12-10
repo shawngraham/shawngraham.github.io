@@ -418,6 +418,12 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 .m-n{font-size:11px;color:var(--amber);width:26px}
 #miss-list{max-height:50vh;overflow:auto;margin-bottom:10px}
 .d-acts-row select{flex:1;min-width:0}
+.btn.danger{color:#d9534f;border-color:#d9534f}
+#st-undo{display:none;pointer-events:auto;font-size:9.5px;padding:1px 6px}
+#st-undo.on{display:inline-block}
+.pin-mark{fill:var(--text);stroke:var(--bg2);stroke-width:1.5;pointer-events:none}
+#st-unpin{display:none;pointer-events:auto;font-size:9.5px;padding:1px 6px}
+#st-unpin.on{display:inline-block}
 </style>
 </head>
 <body>
@@ -463,6 +469,9 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
   <div class="set-hint">Reduces 429 rate-limit errors. Direct browser queries are attempted first before falling back to CORS proxy.</div>
   <div class="set-label">OpenCitations Token (Optional)</div>
   <input type="password" id="oc-token" class="set-input">
+  <div class="set-label">Zotero API Key (Optional)</div>
+  <input type="password" id="zt-key" class="set-input" placeholder="From zotero.org/settings/keys">
+  <div class="set-hint">Needed for the Zotero panel. Write access is required to send items.</div>
   <div class="set-label">CORS Proxy Prefix</div>
   <input type="text" id="proxy-url" class="set-input" value="https://corsproxy.io/?">
   <div class="set-hint">Used for arXiv and as a fallback. Leave empty to disable. API keys for OpenAlex, OpenCitations and Zotero are never sent through it.</div>
@@ -478,8 +487,7 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 </div>
 <div id="zotero-modal" class="modal">
   <div class="set-label">Zotero</div>
-  <div class="set-hint">Create a key at zotero.org/settings/keys. Write access is needed to send items.</div>
-  <input type="password" id="zt-key" class="set-input" placeholder="Zotero API key">
+  <div class="set-hint">Enter your Zotero API key under Settings.</div>
   <input type="text" id="zt-group" class="set-input" placeholder="Group ID (blank = personal library)">
   <div class="exp-group">
     <button class="btn btn-p" id="zt-connect">Connect &amp; Compare Library</button>
@@ -558,6 +566,7 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
       <div class="leg-row"><div class="leg-dot" style="background:#7a4ab0"></div><span>Depth 3+</span></div>
       <div class="leg-row"><div class="leg-dot" style="border:2px solid var(--amber-hi);background:transparent"></div><span>Plotted / Selected</span></div>
       <div class="leg-row"><span>✕ Retracted / concern · ! Corrected</span></div>
+      <div class="leg-row"><span>■ Pinned in place</span></div>
       <div class="leg-row"><span>┄ Shared references / co-citation</span></div>
       <div class="leg-row" style="margin-top:3px;font-size:9px;opacity:.8">Arrow: citing → cited</div>
     </div>
@@ -569,7 +578,9 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
         <span>Selected: <span class="sv" id="st-sel">0</span></span>
         <button id="st-clr" title="Clear selection & plotted path">Clear</button>
       </span>
-      <span class="st-hint">Shift+Click nodes to select</span>
+      <button class="btn" id="st-undo" title="Restore the last deletion">↶ Undo delete</button>
+      <button class="btn" id="st-unpin">Unpin all</button>
+      <span class="st-hint">Shift+Click to select · Double-click to pin</span>
     </div>
     <div id="zctrl">
       <button class="zbtn" id="z-in" title="Zoom In">+</button>
@@ -1279,6 +1290,7 @@ function renderGraph(isIncremental = false) {
 
   if (nodes.length === 0) {
     document.getElementById('empty').style.opacity = '1';
+    decoratePins();
     updateStats();
     return;
   }
@@ -1318,7 +1330,8 @@ function renderGraph(isIncremental = false) {
     .call(d3.drag()
       .on('start', (e, d) => { if (!e.active) S.sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
       .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
-      .on('end', (e, d) => { if (!e.active) S.sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+      .on('end', (e, d) => { if (!e.active) S.sim.alphaTarget(0); if (!d.pinned) { d.fx = null; d.fy = null; } }))
+    .on('dblclick', (e, d) => { e.stopPropagation(); e.preventDefault(); togglePin(d.id); })
     .on('click', (e, d) => {
       e.stopPropagation();
       if (S.pathStart) {
@@ -1375,6 +1388,7 @@ function renderGraph(isIncremental = false) {
   });
 
   decorateNodes();
+  decoratePins();
   updateStats();
   updateSelectionStyles();
 }
@@ -1464,6 +1478,7 @@ async function pickResult(i, shouldClear = (S.nodes.size === 0)) {
 
   if (shouldClear) {
     S.nodes.clear(); S.edges.length = 0; S.maxDepth = 0;
+    UNDO.length = 0; document.getElementById('st-undo').classList.remove('on');
     S.exportSet.clear(); S.plottedEdges.clear(); cancelPathMode();
     closeDetail();
   }
@@ -1553,6 +1568,105 @@ async function moreCiters(id) {
   } finally { hideLoad(); }
 }
 
+// ── PINNING ──────────────────────────────────────────────
+// A pinned node keeps its position (d3 fx/fy); dragging it moves the pin.
+function togglePin(id) {
+  const n = S.nodes.get(id);
+  if (!n || !Number.isFinite(n.x)) return;
+  n.pinned = !n.pinned;
+  n.fx = n.pinned ? n.x : null;
+  n.fy = n.pinned ? n.y : null;
+  if (!n.pinned) S.sim?.alpha(0.3).restart();
+  decoratePins();
+  if (S.selId === id) showDetail(n);
+}
+
+function unpinAll() {
+  S.nodes.forEach(n => { n.pinned = false; n.fx = null; n.fy = null; });
+  S.sim?.alpha(0.3).restart();
+  decoratePins();
+  if (S.selId && S.nodes.has(S.selId)) showDetail(S.nodes.get(S.selId));
+}
+
+function decoratePins() {
+  if (S.g) S.g.selectAll('.node').each(function(d) {
+    const g = d3.select(this);
+    g.select('.pin-mark').remove();
+    if (!d.pinned) return;
+    const o = getRadius(d) * 0.72;
+    g.append('rect').attr('class', 'pin-mark').attr('x', o - 4).attr('y', -o - 4).attr('width', 8).attr('height', 8);
+  });
+  document.getElementById('st-unpin').classList.toggle('on', [...S.nodes.values()].some(n => n.pinned));
+}
+
+// ── DELETION ─────────────────────────────────────────────
+const UNDO = [];
+const neighborsOf = id => new Set(S.edges.flatMap(e => e.source === id ? [e.target] : e.target === id ? [e.source] : []));
+
+function refreshAfterEdit() {
+  S.maxDepth = Math.max(0, ...[...S.nodes.values()].map(n => n.depth));
+  if (!S.nodes.size && S.sim) S.sim.stop();
+  renderGraph(true);
+  updateSelectionStyles();
+  document.getElementById('st-undo').classList.toggle('on', UNDO.length > 0);
+}
+
+function deleteNodes(id, withNeighbors) {
+  const nd = S.nodes.get(id);
+  if (!nd) return;
+  const ids = new Set([id, ...(withNeighbors ? neighborsOf(id) : [])]);
+  if (withNeighbors) {
+    const root = S.rootId !== id && ids.has(S.rootId) ? ' This includes your root paper.' : '';
+    if (!confirm(`Delete "${nd.title.slice(0, 60)}" and ${ids.size - 1} directly connected work(s)?${root}`)) return;
+  }
+  const edges = S.edges.filter(e => ids.has(e.source) || ids.has(e.target));
+  const record = {
+    nodes: [...ids].map(i => S.nodes.get(i)), edges, rootId: S.rootId,
+    selected: [...ids].filter(i => S.exportSet.has(i)),
+    paths: [...S.plottedEdges].filter(k => edges.some(e => `${e.source}->${e.target}` === k)),
+    flags: [],
+  };
+  // Survivors that lose a neighbor may fetch that direction again.
+  edges.forEach(e => {
+    const lostCiter = ids.has(e.source) && !ids.has(e.target);
+    const lostRef = ids.has(e.target) && !ids.has(e.source);
+    if (!lostCiter && !lostRef) return;
+    const n = S.nodes.get(lostCiter ? e.target : e.source);
+    record.flags.push([n.id, { expandedCiters: n.expandedCiters, expandedRefs: n.expandedRefs, citerPage: n.citerPage }]);
+    if (lostCiter) { n.expandedCiters = false; n.citerPage = 0; } else n.expandedRefs = false;
+  });
+  UNDO.push(record);
+  ids.forEach(i => { S.nodes.delete(i); S.exportSet.delete(i); });
+  S.edges = S.edges.filter(e => !edges.includes(e));
+  record.paths.forEach(k => S.plottedEdges.delete(k));
+  if (ids.has(S.pathStart)) cancelPathMode();
+  if (ids.has(S.rootId)) S.rootId = [...S.nodes.values()].sort((a, b) => a.depth - b.depth)[0]?.id || null;
+  closeDetail(); hideTip();
+  refreshAfterEdit();
+  toast(`Deleted ${ids.size} work(s)`);
+}
+
+function undoDelete() {
+  const r = UNDO.pop();
+  if (!r) return;
+  const alias = new Map(); // a work may have been fetched again since deletion
+  r.nodes.forEach(n => {
+    const existing = findExistingNode(n);
+    if (existing) alias.set(n.id, existing.id); else S.nodes.set(n.id, n);
+  });
+  const at = id => alias.get(id) || id;
+  r.edges.forEach(e => {
+    if (S.nodes.has(at(e.source)) && S.nodes.has(at(e.target))) addEdge(at(e.source), at(e.target), e.via);
+  });
+  r.flags.reverse().forEach(([id, f]) => { if (S.nodes.has(id)) Object.assign(S.nodes.get(id), f); });
+  r.selected.forEach(i => S.exportSet.add(at(i)));
+  r.paths.forEach(k => S.plottedEdges.add(k));
+  if (S.nodes.has(r.rootId)) S.rootId = r.rootId;
+  refreshAfterEdit();
+  if (S.selId && S.nodes.has(S.selId)) selectNode(S.selId);
+  toast(`Restored ${r.nodes.length} work(s)`);
+}
+
 // ── DETAIL PANEL ─────────────────────────────────────────
 
 function selectNode(id) {
@@ -1620,9 +1734,16 @@ function showDetail(nd) {
         <button class="btn" id="d-exp-bib">↓ BibTeX (.bib)</button>
       </div>
       ${openUrl ? `<button class="btn" id="d-open-url">↗ Open Full Text / Record</button>` : ''}
+      <button class="btn ${nd.pinned ? 'active' : ''}" id="d-pin">${nd.pinned ? '■ Pinned (click to release)' : '□ Pin in Place'}</button>
+      <button class="btn danger" id="d-del">✕ Delete This Work</button>
+      ${neighborsOf(nd.id).size ? `<button class="btn danger" id="d-del-near">✕ Delete With Neighbors (${neighborsOf(nd.id).size + 1} works)</button>` : ''}
     </div>`;
 
   document.getElementById('d-tog-sel').onclick = () => toggleExportNode(nd.id);
+  document.getElementById('d-pin').onclick = () => togglePin(nd.id);
+  document.getElementById('d-del').onclick = () => deleteNodes(nd.id, false);
+  const near = document.getElementById('d-del-near');
+  if (near) near.onclick = () => deleteNodes(nd.id, true);
   document.getElementById('d-plot-from').onclick = () => startPathMode(nd.id);
   if (showToRoot) document.getElementById('d-plot-root').onclick = () => plotPathBetween(nd.id, S.rootId);
   document.getElementById('d-exp-citers').onclick = () => expandCiters(nd.id);
@@ -2407,7 +2528,7 @@ function renderMissing(withRefs) {
     const m = _missing[Number(b.dataset.m)];
     const depth = Math.min(...m.by.map(id => S.nodes.get(id)?.depth ?? 0)) + 1;
     const id = addNode(m.work, depth);
-    m.by.forEach(src => addEdge(src, id, 'OpenAlex'));
+    m.by.filter(src => S.nodes.has(src)).forEach(src => addEdge(src, id, 'OpenAlex'));
     linkKnownReferences(); renderGraph(true);
     b.disabled = true; b.textContent = '✓ Added';
   });
@@ -2608,6 +2729,10 @@ function init() {
   document.getElementById('sim-btn').onclick = toggleSimilarity;
   document.getElementById('zt-btn').onclick = () => toggleModal('zotero-modal');
   document.getElementById('zt-connect').onclick = zConnect;
+  ['zt-key', 'zt-group'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+    Z.loaded = false; zMsg('');
+    document.getElementById('zt-col').innerHTML = '<option value="">(no collection)</option>';
+  }));
   document.getElementById('zt-import').onclick = zImport;
   document.getElementById('zt-export').onclick = zExport;
 
@@ -2642,6 +2767,8 @@ function init() {
     else toggleSelectMode(false);
   };
   document.getElementById('st-clr').onclick = clearExportSelection;
+  document.getElementById('st-undo').onclick = undoDelete;
+  document.getElementById('st-unpin').onclick = unpinAll;
   document.getElementById('set-btn').onclick = () => toggleModal('settings-modal');
   document.getElementById('dl-btn').onclick = openExportModal;
   document.getElementById('scope-sel-btn').onclick = () => { S.exportScope = 'selected'; refreshExportModal(); };
