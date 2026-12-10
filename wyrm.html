@@ -200,7 +200,7 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 }
 
 /* ── MODALS ─────────────────────────────────────────────── */
-.modal{
+.modal{max-height:85vh;overflow-y:auto;
   position:fixed;top:60px;right:20px;
   background:var(--bg2);border:1px solid var(--amber);
   padding:16px;display:none;z-index:100;
@@ -208,6 +208,7 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 }
 .modal.open{display:block}
 #export-modal{width:470px;right:90px}
+#missing-modal,#zotero-modal{width:420px;max-width:calc(100vw - 40px)}
 .set-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:8px}
 .set-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 9px;font-family:var(--font-m);font-size:12px;margin-bottom:10px;outline:none}
 .set-input:focus{border-color:var(--amber)}
@@ -399,6 +400,24 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 #legend.on{display:flex}
 .leg-row{display:flex;align-items:center;gap:7px}
 .leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.set-check{display:flex;gap:6px;align-items:center;font-size:10px;color:var(--dim);margin-bottom:10px}
+#src-status{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px;font-size:9px;color:var(--dim)}
+#src-status:not(:empty){padding:6px 10px;border-bottom:1px solid var(--border)}
+.st-chip{border:1px solid var(--border);padding:1px 5px}
+.st-chip.bad,.st-note,.flag.severe{color:#d9534f}
+.st-chip.bad{border-color:#d9534f}
+.st-note{width:100%;line-height:1.5}
+.flag{display:inline-block;font-size:9px;color:var(--amber);margin-right:6px}
+.held{display:inline-block;margin-bottom:6px;font-size:9px;border:1px solid var(--border);padding:1px 4px}
+.flag-ring{fill:none;stroke:var(--amber-hi);stroke-width:2;stroke-dasharray:4 3}
+.flag-ring.severe{stroke:#ff4d4d;stroke-width:3;stroke-dasharray:none}
+.node text.flag-mark{font-size:12px;font-weight:700;fill:#fff}
+.sim-link{stroke:var(--dim);stroke-dasharray:3 4;opacity:.6}
+.m-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.m-body{flex:1;min-width:0}
+.m-n{font-size:11px;color:var(--amber);width:26px}
+#miss-list{max-height:50vh;overflow:auto;margin-bottom:10px}
+.d-acts-row select{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -424,6 +443,9 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
   <div class="hdr-right">
     <button class="btn" id="sel-mode-btn" title="Click nodes to toggle them for export">✦ Select</button>
     <button class="btn" id="theme-btn" title="Toggle Light / Dark Mode">☀ Light</button>
+    <button class="btn" id="miss-btn" title="Works cited by your graph but not in it">Missing</button>
+    <button class="btn" id="sim-btn" title="Show shared-reference and co-citation links">Similarity</button>
+    <button class="btn" id="zt-btn">Zotero</button>
     <button class="btn" id="set-btn">Settings</button>
     <button class="btn" id="dl-btn" disabled>↓ Export</button>
     <button class="btn" id="rst-btn">Reset</button>
@@ -433,12 +455,41 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
 
 <!-- SETTINGS MODAL -->
 <div id="settings-modal" class="modal">
+  <div class="set-label">OpenAlex API Key (Free, Recommended)</div>
+  <input type="password" id="oa-key" class="set-input" placeholder="From openalex.org/settings/api">
+  <div class="set-hint">Without a key the daily allowance is about one tenth as large.</div>
   <div class="set-label">Semantic Scholar API Key (Optional)</div>
   <input type="password" id="s2-key" class="set-input" placeholder="Paste Key Here">
   <div class="set-hint">Reduces 429 rate-limit errors. Direct browser queries are attempted first before falling back to CORS proxy.</div>
+  <div class="set-label">OpenCitations Token (Optional)</div>
+  <input type="password" id="oc-token" class="set-input">
+  <div class="set-label">CORS Proxy Prefix</div>
+  <input type="text" id="proxy-url" class="set-input" value="https://corsproxy.io/?">
+  <div class="set-hint">Used for arXiv and as a fallback. Leave empty to disable. API keys for OpenAlex, OpenCitations and Zotero are never sent through it.</div>
+  <label class="set-check"><input type="checkbox" id="remember"> Remember these settings in this browser (stores keys unencrypted)</label>
   <button class="btn btn-p" style="width:100%" onclick="toggleModal('settings-modal', false)">Close</button>
 </div>
 
+<div id="missing-modal" class="modal">
+  <div class="set-label">Missing Works</div>
+  <div class="set-hint" id="miss-note"></div>
+  <div id="miss-list"></div>
+  <button class="btn" style="width:100%" onclick="toggleModal('missing-modal', false)">Close</button>
+</div>
+<div id="zotero-modal" class="modal">
+  <div class="set-label">Zotero</div>
+  <div class="set-hint">Create a key at zotero.org/settings/keys. Write access is needed to send items.</div>
+  <input type="password" id="zt-key" class="set-input" placeholder="Zotero API key">
+  <input type="text" id="zt-group" class="set-input" placeholder="Group ID (blank = personal library)">
+  <div class="exp-group">
+    <button class="btn btn-p" id="zt-connect">Connect &amp; Compare Library</button>
+    <select id="zt-col" class="set-input"><option value="">(no collection)</option></select>
+    <button class="btn" id="zt-import">Import Collection as Seeds</button>
+    <button class="btn" id="zt-export">Send Selection (or Graph) to Zotero</button>
+  </div>
+  <div class="set-hint" id="zt-msg"></div>
+  <button class="btn" style="width:100%" onclick="toggleModal('zotero-modal', false)">Close</button>
+</div>
 <!-- EXPORT MODAL -->
 <div id="export-modal" class="modal">
   <div class="set-label">Export Scope</div>
@@ -474,6 +525,7 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
         <span id="sb-cnt"></span>
       </div>
     </div>
+    <div id="src-status"></div>
     <div id="results">
       <div class="sb-placeholder"><p>Search for a paper to trace its citations and ancestry.</p></div>
     </div>
@@ -505,6 +557,8 @@ body.light .badge.europepmc      {border-color:#366070;color:#244d5c}
       <div class="leg-row"><div class="leg-dot" style="background:#267a6e"></div><span>Depth 2</span></div>
       <div class="leg-row"><div class="leg-dot" style="background:#7a4ab0"></div><span>Depth 3+</span></div>
       <div class="leg-row"><div class="leg-dot" style="border:2px solid var(--amber-hi);background:transparent"></div><span>Plotted / Selected</span></div>
+      <div class="leg-row"><span>✕ Retracted / concern · ! Corrected</span></div>
+      <div class="leg-row"><span>┄ Shared references / co-citation</span></div>
       <div class="leg-row" style="margin-top:3px;font-size:9px;opacity:.8">Arrow: citing → cited</div>
     </div>
     <div id="stats">
@@ -536,13 +590,18 @@ const CFG = {
   CR:    'https://api.crossref.org',
   HC:    'https://works.hcommons.org/api',
   EPMC:  'https://www.ebi.ac.uk/europepmc/webservices/rest',
-  PROXY: 'https://corsproxy.io/?',
+  get PROXY() { return val('proxy-url'); },
+  OL:    'https://openlibrary.org',
+  DC:    'https://api.datacite.org',
+  OC:    'https://api.opencitations.net/index/v2',
+  ZT:    'https://api.zotero.org',
+  OC_MAX: 100,
   MAIL:  'wyrm-explorer@example.com',
   MAX_CITERS: 60,
 };
 
 const SNAME = {
-  openalex:'OA', semanticscholar:'S2', jstor:'JSTOR', arxiv:'arXiv', crossref:'CR', hcommons:'HC', europepmc:'EPMC'
+  openalex:'OA', semanticscholar:'S2', jstor:'JSTOR', arxiv:'arXiv', crossref:'CR', hcommons:'HC', europepmc:'EPMC', openlibrary:'OL', datacite:'DataCite', opencitations:'OC', zotero:'Zotero'
 };
 
 const S = {
@@ -601,7 +660,9 @@ function cleanDoi(doi) {
 async function jfetch(url, useProxy = false, retry = 0) {
   const isS2 = url.includes('semanticscholar.org');
   const isHC = url.includes('works.hcommons.org');
-  const finalUrl = useProxy ? CFG.PROXY + encodeURIComponent(url) : url;
+  let finalUrl = useProxy ? CFG.PROXY + encodeURIComponent(url) : url;
+  const oaKey = val('oa-key');
+  if (url.startsWith(CFG.OA) && oaKey && !useProxy) finalUrl += (url.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(oaKey);
   const headers = { 'Accept': 'application/json' };
 
   const s2Key = document.getElementById('s2-key').value.trim();
@@ -616,7 +677,7 @@ async function jfetch(url, useProxy = false, retry = 0) {
     if (!r.ok) throw new Error(r.status);
     return await r.json();
   } catch (e) {
-    if ((isS2 || isHC) && !useProxy && !(isS2 && s2Key)) {
+    if ((isS2 || isHC) && CFG.PROXY && !useProxy && !(isS2 && s2Key)) {
       return jfetch(url, true, retry);
     }
     throw e;
@@ -657,6 +718,7 @@ function normalOA(w) {
     doi,
     jstorUrl:      doi && doi.startsWith('10.2307/') ? `https://www.jstor.org/stable/${doi}` : null,
     citationCount: w.cited_by_count || 0,
+    retracted:     !!w.is_retracted,
     source:        'openalex',
     sources:       ['openalex'],
     venue:         w.primary_location?.source?.display_name || null,
@@ -712,14 +774,11 @@ function normalCrossref(w, sourceTag = 'crossref') {
 // ── SEARCH LOGIC ──────────────────────────────────────────
 
 async function searchOA(q) {
-  try {
     const d = await jfetch(`${CFG.OA}/works?search=${enc(q)}&per-page=12&mailto=${CFG.MAIL}`);
     return (d.results || []).map(normalOA);
-  } catch { return []; }
 }
 
 async function searchSS(q) {
-  try {
     const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,abstract,openAccessPdf,publicationTypes';
     const d = await jfetch(`${CFG.SS}/paper/search?query=${enc(q)}&limit=10&fields=${fields}`);
     return (d.data || []).map(p => {
@@ -745,20 +804,19 @@ async function searchSS(q) {
         tags: p.fieldsOfStudy || [],
       };
     });
-  } catch { return []; }
 }
 
 async function searchJSTOR(q) {
-  try {
     const d = await jfetch(`${CFG.CR}/prefixes/10.2307/works?query=${enc(q)}&rows=10&mailto=${CFG.MAIL}`);
     return (d.message?.items || []).map(w => normalCrossref(w, 'jstor'));
-  } catch { return []; }
 }
 
 async function searchAX(q) {
-  try {
     const url = `${CFG.AX}/query?search_query=all:${enc(q)}&max_results=7&sortBy=relevance`;
-    const txt = await fetch(CFG.PROXY + encodeURIComponent(url)).then(r => r.text());
+    const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.text(); };
+    let txt;
+    try { txt = await get(url); }
+    catch (e) { if (!CFG.PROXY) throw e; txt = await get(CFG.PROXY + encodeURIComponent(url)); }
     const xml = new DOMParser().parseFromString(txt, 'application/xml');
     return Array.from(xml.querySelectorAll('entry')).map(e => {
       const rawId = e.querySelector('id')?.textContent || '';
@@ -784,18 +842,14 @@ async function searchAX(q) {
         tags: cats,
       };
     });
-  } catch { return []; }
 }
 
 async function searchCR(q) {
-  try {
     const d = await jfetch(`${CFG.CR}/works?query=${enc(q)}&rows=7&mailto=${CFG.MAIL}`);
     return (d.message?.items || []).map(w => normalCrossref(w, 'crossref'));
-  } catch { return []; }
 }
 
 async function searchHC(q) {
-  try {
     const d = await jfetch(`${CFG.HC}/records?q=${enc(q)}&size=10`);
     return (d.hits?.hits || []).map(rec => {
       const m = rec.metadata || {};
@@ -829,11 +883,9 @@ async function searchHC(q) {
         tags: subjects.length ? subjects : ['humanities'],
       };
     });
-  } catch { return []; }
 }
 
 async function searchEPMC(q) {
-  try {
     const d = await jfetch(`${CFG.EPMC}/search?query=${enc(q)}&format=json&pageSize=6&resultType=core`);
     return (d.resultList?.result || []).map(p => {
       const authorsList = (p.authorString || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 8);
@@ -856,7 +908,6 @@ async function searchEPMC(q) {
         tags: (p.meshHeadingList?.meshHeading || []).slice(0, 3).map(m => m.descriptorName).filter(Boolean),
       };
     });
-  } catch { return []; }
 }
 
 const normTitle = t => (t || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
@@ -873,13 +924,16 @@ function mergeNodeData(target, incoming) {
   }
   const copyIfMissing = [
     'openAlexId','ssId','arxivId','doi','abstract','venue','publisher',
-    'volume','issue','pages','docType','language','oaUrl','hcUrl','jstorUrl','pubDate','year'
+    'volume','issue','pages','docType','language','oaUrl','hcUrl','jstorUrl','pubDate','year','recordUrl'
   ];
   for (const k of copyIfMissing) {
     if (incoming[k] && !target[k]) target[k] = incoming[k];
   }
   if (incoming.referencedOA?.length && !target.referencedOA?.length) target.referencedOA = incoming.referencedOA;
   if (incoming.referencedDOIs?.length && !target.referencedDOIs?.length) target.referencedDOIs = incoming.referencedDOIs;
+  if (incoming.retracted) target.retracted = true;
+  if (incoming.via) target.via = [...new Set([...(target.via || []), ...incoming.via])];
+  if (incoming.notices?.length && !target.notices?.length) target.notices = incoming.notices;
   const mergedTags = new Set([...(target.tags || []), ...(incoming.tags || [])]);
   target.tags = Array.from(mergedTags).slice(0, 6);
 }
@@ -911,18 +965,18 @@ function mergeResults(arrays) {
 
 // ── CITATIONS & REFERENCES ────────────────────────────────
 
-async function getCitedBy(node) {
+async function getCitedBy(node, page = 1) {
   const tasks = [];
   if (node.openAlexId) {
-    tasks.push(
-      jfetch(`${CFG.OA}/works?filter=cites:${node.openAlexId}&per-page=${CFG.MAX_CITERS}&mailto=${CFG.MAIL}`)
-        .then(d => (d.results || []).map(normalOA)).catch(() => [])
-    );
+    tasks.push(tracked('OpenAlex', () =>
+      jfetch(`${CFG.OA}/works?filter=cites:${node.openAlexId}&sort=${node.citerSort || 'cited_by_count:desc'}&page=${page}&per-page=${CFG.MAX_CITERS}&mailto=${CFG.MAIL}`)
+        .then(d => { node.citerTotal = d.meta?.count || 0; return (d.results || []).map(w => ({ ...normalOA(w), via: ['OpenAlex'] })); })
+    ));
   }
   const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
-  if (ssTarget) {
+  if (ssTarget && page === 1) {
     const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,openAccessPdf,publicationTypes';
-    tasks.push(
+    tasks.push(tracked('Semantic Scholar', () =>
       jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/citations?fields=${fields}&limit=60`)
         .then(d => (d.data || []).filter(x => x.citingPaper).map(({ citingPaper: p }) => {
           const authorsList = (p.authors || []).slice(0, 8).map(a => a.name).filter(Boolean);
@@ -935,13 +989,14 @@ async function getCitedBy(node) {
             jstorUrl: doi && doi.startsWith('10.2307/') ? `https://www.jstor.org/stable/${doi}` : null,
             arxivId: p.externalIds?.ArXiv || null,
             citationCount: p.citationCount || 0,
-            source: 'semanticscholar', sources: ['semanticscholar'],
+            source: 'semanticscholar', sources: ['semanticscholar'], via: ['Semantic Scholar'],
             venue: p.venue || null, docType: (p.publicationTypes || [])[0] || null,
             oaUrl: p.openAccessPdf?.url || null, tags: p.fieldsOfStudy || [],
           };
-        })).catch(() => [])
-    );
+        }))
+    ));
   }
+  if (node.doi && page === 1) tasks.push(tracked('OpenCitations', () => openCitations(node, 'citations')));
   const results = await Promise.allSettled(tasks);
   return mergeResults(results.map(r => r.status === 'fulfilled' ? r.value : []));
 }
@@ -950,21 +1005,21 @@ async function getReferences(node) {
   const tasks = [];
   if (node.referencedOA?.length) {
     const batch = node.referencedOA.slice(0, 40).join('|');
-    tasks.push(
+    tasks.push(tracked('OpenAlex', () =>
       jfetch(`${CFG.OA}/works?filter=openalex:${batch}&per-page=40&mailto=${CFG.MAIL}`)
-        .then(d => (d.results || []).map(normalOA)).catch(() => [])
-    );
+        .then(d => (d.results || []).map(w => ({ ...normalOA(w), via: ['OpenAlex'] })))
+    ));
   } else if (node.referencedDOIs?.length) {
     const batch = node.referencedDOIs.slice(0, 25).join('|');
-    tasks.push(
+    tasks.push(tracked('OpenAlex', () =>
       jfetch(`${CFG.OA}/works?filter=doi:${encodeURIComponent(batch)}&per-page=25&mailto=${CFG.MAIL}`)
-        .then(d => (d.results || []).map(normalOA)).catch(() => [])
-    );
+        .then(d => (d.results || []).map(w => ({ ...normalOA(w), via: ['Crossref refs'] })))
+    ));
   }
   const ssTarget = node.ssId || (node.doi ? `DOI:${node.doi}` : (node.arxivId ? `arXiv:${node.arxivId}` : null));
   if (ssTarget) {
     const fields = 'paperId,title,authors,year,citationCount,externalIds,venue,fieldsOfStudy,openAccessPdf,publicationTypes';
-    tasks.push(
+    tasks.push(tracked('Semantic Scholar', () =>
       jfetch(`${CFG.SS}/paper/${enc(ssTarget)}/references?fields=${fields}&limit=50`)
         .then(d => (d.data || []).filter(x => x.citedPaper?.paperId).map(({ citedPaper: p }) => {
           const authorsList = (p.authors || []).slice(0, 8).map(a => a.name).filter(Boolean);
@@ -977,13 +1032,14 @@ async function getReferences(node) {
             jstorUrl: doi && doi.startsWith('10.2307/') ? `https://www.jstor.org/stable/${doi}` : null,
             arxivId: p.externalIds?.ArXiv || null,
             citationCount: p.citationCount || 0,
-            source: 'semanticscholar', sources: ['semanticscholar'],
+            source: 'semanticscholar', sources: ['semanticscholar'], via: ['Semantic Scholar'],
             venue: p.venue || null, docType: (p.publicationTypes || [])[0] || null,
             oaUrl: p.openAccessPdf?.url || null, tags: p.fieldsOfStudy || [],
           };
-        })).catch(() => [])
-    );
+        }))
+    ));
   }
+  if (node.doi) tasks.push(tracked('OpenCitations', () => openCitations(node, 'references')));
   const results = await Promise.allSettled(tasks);
   return mergeResults(results.map(r => r.status === 'fulfilled' ? r.value : []));
 }
@@ -1171,20 +1227,22 @@ function findExistingNode(data) {
 function addNode(data, depth) {
   const existing = findExistingNode(data);
   if (existing) {
-    mergeNodeData(existing, data);
+    const { via, ...rest } = data;
+    mergeNodeData(existing, rest);
     if (depth < existing.depth) existing.depth = depth;
     return existing.id;
   }
-  S.nodes.set(data.id, { ...data, depth, expandedCiters: false, expandedRefs: false });
+  const { via, ...rest } = data; // provenance belongs to edges
+  S.nodes.set(data.id, { ...rest, depth, expandedCiters: false, expandedRefs: false });
   if (depth > S.maxDepth) S.maxDepth = depth;
   return data.id;
 }
 
-function addEdge(src, tgt) {
+function addEdge(src, tgt, via) {
   if (!src || !tgt || src === tgt) return;
-  if (!S.edges.some(e => e.source === src && e.target === tgt)) {
-    S.edges.push({ source: src, target: tgt });
-  }
+  let e = S.edges.find(x => x.source === src && x.target === tgt);
+  if (!e) S.edges.push(e = { source: src, target: tgt, via: [] });
+  [].concat(via || []).forEach(v => { if (!e.via.includes(v)) e.via.push(v); });
 }
 
 function linkKnownReferences() {
@@ -1198,13 +1256,13 @@ function linkKnownReferences() {
     if (n.referencedOA?.length) {
       for (const refOA of n.referencedOA) {
         const tgtId = byOA.get(refOA);
-        if (tgtId && tgtId !== n.id) addEdge(n.id, tgtId);
+        if (tgtId && tgtId !== n.id) addEdge(n.id, tgtId, 'OpenAlex');
       }
     }
     if (n.referencedDOIs?.length) {
       for (const refDoi of n.referencedDOIs) {
         const tgtId = byDoi.get(refDoi);
-        if (tgtId && tgtId !== n.id) addEdge(n.id, tgtId);
+        if (tgtId && tgtId !== n.id) addEdge(n.id, tgtId, 'Crossref refs');
       }
     }
   }
@@ -1248,6 +1306,12 @@ function renderGraph(isIncremental = false) {
 
   const link = g.append('g').selectAll('line').data(edges).enter()
     .append('line').attr('class', 'link').attr('marker-end', 'url(#arr)');
+  link.append('title').text(d => d.via?.length ? 'Citation reported by: ' + d.via.join(', ') : '');
+
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const sim = g.append('g').selectAll('line').data(S.showSim ? similarityLinks() : []).enter()
+    .append('line').attr('class', 'sim-link');
+  sim.append('title').text(d => `Shared references: ${d.coup} · Co-cited by: ${d.co}`);
 
   const node = g.append('g').selectAll('g').data(nodes, d => d.id).enter()
     .append('g').attr('class', 'node')
@@ -1306,8 +1370,11 @@ function renderGraph(isIncremental = false) {
       d3.select(this).attr('x1', d.source.x).attr('y1', d.source.y).attr('x2', x2).attr('y2', y2);
     });
     node.attr('transform', d => `translate(${d.x},${d.y})`);
+    sim.attr('x1', d => byId.get(d.a).x).attr('y1', d => byId.get(d.a).y)
+      .attr('x2', d => byId.get(d.b).x).attr('y2', d => byId.get(d.b).y);
   });
 
+  decorateNodes();
   updateStats();
   updateSelectionStyles();
 }
@@ -1339,13 +1406,16 @@ async function doSearch() {
   jstorLink.href = `https://www.jstor.org/action/doBasicSearch?Query=${enc(q)}`;
   jstorLink.classList.add('on');
 
-  showLoad('Searching 7 scholarly sources (incl. JSTOR)…');
+  showLoad('Searching 9 scholarly sources…');
+  STATUS.clear(); renderStatus();
   try {
     const res = await Promise.allSettled([
-      searchOA(q), searchSS(q), searchJSTOR(q), searchHC(q), searchCR(q), searchAX(q), searchEPMC(q)
-    ]);
+      ['OpenAlex', searchOA], ['Semantic Scholar', searchSS], ['JSTOR via CR', searchJSTOR], ['KC Works', searchHC],
+      ['Crossref', searchCR], ['arXiv', searchAX], ['Europe PMC', searchEPMC], ['Open Library', searchOL], ['DataCite', searchDC],
+    ].map(([label, fn]) => tracked(label, () => fn(q))));
     const all = mergeResults(res.map(r => r.status === 'fulfilled' ? r.value : []));
     showResults(all);
+    checkNotices(all).then(() => { if (_results === all) showResults(all); });
   } finally { hideLoad(); }
 }
 
@@ -1360,7 +1430,8 @@ function showResults(results) {
   container.innerHTML = results.map((r, i) => `
     <div class="r-item" data-idx="${i}">
       <div class="r-title">${esc(r.title)}</div>
-      <div class="r-meta">${r.authors ? esc(r.authors) + ' · ' : ''}${r.year || '?'}${r.citationCount ? ` · ${r.citationCount.toLocaleString()} cit.` : ''}</div>
+      <div class="r-meta">${r.authors ? esc(r.authors) + ' · ' : ''}${r.year || '?'}${r.citationCount ? ` · ${r.citationCount.toLocaleString()} cit.` : lacksCiteData(r) ? ' · no citation data' : ''}</div>
+      <div>${flagBadge(r)}${inZotero(r) ? '<span class="held">In Zotero</span>' : ''}</div>
       <div class="r-foot">
         <div class="r-badges">${(r.sources || []).map(s => `<span class="badge ${s}">${SNAME[s] || s}</span>`).join('')}</div>
         <div class="r-acts">
@@ -1407,14 +1478,16 @@ async function pickResult(i, shouldClear = (S.nodes.size === 0)) {
     if (!nodeRef.expandedCiters) {
       nodeRef.expandedCiters = true;
       const citers = await getCitedBy(nodeRef);
+      nodeRef.citerPage = 1;
       citers.forEach(c => {
         const cId = addNode(c, nodeRef.depth + 1);
-        addEdge(cId, id);
+        addEdge(cId, id, c.via);
       });
     }
 
     linkKnownReferences();
     renderGraph(hadNodes);
+    annotateGraph();
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
@@ -1430,11 +1503,13 @@ async function expandCiters(id) {
     const before = S.nodes.size;
     citers.forEach(c => {
       const cId = addNode(c, nd.depth + 1);
-      addEdge(cId, id);
+      addEdge(cId, id, c.via);
     });
+    nd.citerPage = 1;
     linkKnownReferences();
     toast(`Added ${S.nodes.size - before} citing works`);
     renderGraph(true);
+    annotateGraph();
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
@@ -1450,11 +1525,30 @@ async function expandRefs(id) {
     const before = S.nodes.size;
     refs.forEach(r => {
       const rId = addNode(r, nd.depth + 1);
-      addEdge(id, rId);
+      addEdge(id, rId, r.via);
     });
     linkKnownReferences();
     toast(`Added ${S.nodes.size - before} referenced works`);
     renderGraph(true);
+    annotateGraph();
+    setTimeout(() => selectNode(id), 80);
+  } finally { hideLoad(); }
+}
+
+async function moreCiters(id) {
+  const nd = S.nodes.get(id);
+  if (!nd?.openAlexId) return;
+  showLoad('Fetching more citing works…');
+  try {
+    const page = (nd.citerPage || 0) + 1;
+    const citers = await getCitedBy(nd, page);
+    if (!citers.length && !STATUS.get('OpenAlex')?.ok) return toast('OpenAlex: ' + STATUS.get('OpenAlex').msg);
+    nd.citerPage = page;
+    const before = S.nodes.size;
+    citers.forEach(c => addEdge(addNode(c, nd.depth + 1), id, c.via));
+    linkKnownReferences();
+    toast(`Added ${S.nodes.size - before} citing works`);
+    renderGraph(true); annotateGraph();
     setTimeout(() => selectNode(id), 80);
   } finally { hideLoad(); }
 }
@@ -1478,7 +1572,7 @@ function showDetail(nd) {
   const doi = nd.doi ? `<a href="https://doi.org/${encodeURI(nd.doi)}" target="_blank">${esc(nd.doi)}</a>` : '—';
   const jstor = nd.jstorUrl ? `<a href="${encodeURI(nd.jstorUrl)}" target="_blank">${esc(nd.jstorUrl)}</a>` : '';
   const arxiv = nd.arxivId ? `<a href="https://arxiv.org/abs/${encodeURI(nd.arxivId)}" target="_blank">arXiv:${esc(nd.arxivId)}</a>` : '';
-  const openUrl = nd.oaUrl || nd.jstorUrl || nd.hcUrl || (nd.doi ? `https://doi.org/${nd.doi}` : null);
+  const openUrl = nd.oaUrl || nd.jstorUrl || nd.hcUrl || nd.recordUrl || (nd.doi ? `https://doi.org/${nd.doi}` : null);
   const tagsHtml = (nd.tags || []).length
     ? `<div class="d-field"><div class="d-lbl">Topics / Tags</div><div class="d-tags">${nd.tags.map(t => `<span class="d-tag">${esc(t)}</span>`).join('')}</div></div>`
     : '';
@@ -1487,10 +1581,13 @@ function showDetail(nd) {
 
   document.getElementById('d-body').innerHTML = `
     <div class="d-title">${esc(nd.title)}</div>
+    <div>${flagBadge(nd)}${inZotero(nd) ? '<span class="held">In Zotero</span>' : ''}</div>
+    ${(nd.notices || []).filter(x => x.doi).map(x => `<div class="d-val"><a href="https://doi.org/${encodeURI(x.doi)}" target="_blank">${x.label}: read notice</a></div>`).join('')}
     ${nd.authors ? `<div class="d-field"><div class="d-lbl">Authors</div><div class="d-val">${esc(nd.authors)}</div></div>` : ''}
     <div class="d-field"><div class="d-lbl">Year · Type</div><div class="d-val">${nd.year || '—'}${nd.docType ? ` · ${esc(nd.docType)}` : ''}</div></div>
     ${nd.venue ? `<div class="d-field"><div class="d-lbl">Venue / Repository</div><div class="d-val">${esc(nd.venue)}</div></div>` : ''}
-    <div class="d-field"><div class="d-lbl">Times Cited</div><div class="d-val">${(nd.citationCount || 0).toLocaleString()}</div></div>
+    <div class="d-field"><div class="d-lbl">Times Cited</div><div class="d-val">${lacksCiteData(nd) ? 'No citation data from this source' : (nd.citationCount || 0).toLocaleString()}</div></div>
+    ${nd.ocNote ? `<div class="set-hint">${esc(nd.ocNote)}</div>` : ''}
     <div class="d-field"><div class="d-lbl">DOI</div><div class="d-val">${doi}</div></div>
     ${jstor ? `<div class="d-field"><div class="d-lbl">JSTOR</div><div class="d-val">${jstor}</div></div>` : ''}
     ${arxiv ? `<div class="d-field"><div class="d-lbl">arXiv</div><div class="d-val">${arxiv}</div></div>` : ''}
@@ -1508,6 +1605,13 @@ function showDetail(nd) {
       <button class="btn btn-p" id="d-exp-citers" ${nd.expandedCiters ? 'disabled' : ''}>
         ${nd.expandedCiters ? '✓ Citing Works Fetched' : '↳ Fetch Citing Works (Descendants)'}
       </button>
+      ${nd.openAlexId ? `<div class="d-acts-row">
+        <select id="d-sort" class="set-input" title="Order of citing works">
+          <option value="cited_by_count:desc">Most cited first</option>
+          <option value="publication_date:desc">Newest first</option>
+        </select>
+        ${nd.citerPage && nd.citerPage * CFG.MAX_CITERS < nd.citerTotal ? `<button class="btn" id="d-more">Load more (${nd.citerTotal.toLocaleString()} total)</button>` : ''}
+      </div>` : ''}
       <button class="btn" id="d-exp-refs" ${nd.expandedRefs ? 'disabled' : ''}>
         ${nd.expandedRefs ? '✓ References Fetched' : '↰ Fetch References (Ancestry)'}
       </button>
@@ -1523,6 +1627,17 @@ function showDetail(nd) {
   if (showToRoot) document.getElementById('d-plot-root').onclick = () => plotPathBetween(nd.id, S.rootId);
   document.getElementById('d-exp-citers').onclick = () => expandCiters(nd.id);
   document.getElementById('d-exp-refs').onclick = () => expandRefs(nd.id);
+  const sortSel = document.getElementById('d-sort');
+  if (sortSel) {
+    sortSel.value = nd.citerSort || 'cited_by_count:desc';
+    sortSel.onchange = () => {
+      nd.citerSort = sortSel.value;
+      // A new order restarts paging; works already in the graph stay.
+      if (nd.expandedCiters) { nd.expandedCiters = false; nd.citerPage = 0; showDetail(nd); }
+    };
+  }
+  const more = document.getElementById('d-more');
+  if (more) more.onclick = () => moreCiters(nd.id);
   document.getElementById('d-exp-card').onclick = () => exportSingleCard(nd.id);
   document.getElementById('d-exp-bib').onclick = () => exportSingleBibtex(nd.id);
   if (openUrl) document.getElementById('d-open-url').onclick = () => window.open(openUrl, '_blank');
@@ -1638,11 +1753,13 @@ function formatBibtex(node, citekey, opts = {}) {
       `Graph depth: ${node.depth}`,
       `Sources: ${(node.sources || [node.source]).join(', ')}`,
     ];
+    if (flagText(node)) noteParts.unshift(`NOTICE: ${flagText(node)}`);
     if (inGraphRefs.length) noteParts.push(`In-graph references: ${inGraphRefs.join(', ')}`);
     if (inGraphCiters.length) noteParts.push(`Cited by in graph: ${inGraphCiters.join(', ')}`);
     rows.push(`  note = {${bibEsc(noteParts.join(' | '))}},`);
   }
 
+  if (!bibliometric && flagText(node)) rows.push(`  note = {NOTICE: ${bibEsc(flagText(node))}},`);
   const cleanRows = rows.filter(Boolean);
   cleanRows.push('}');
   return cleanRows.join('\n');
@@ -1717,6 +1834,8 @@ function renderNoteCard(node, citekeys, extraTags = [], scopeIds = null) {
     : 'Citing Work';
 
   const bibLines = [
+    flagText(node) ? `> [!warning] ${flagText(node)}` : null,
+    flagText(node) ? '' : null,
     `> [!info]- Bibliographic & Access Data`,
     `> - **Citekey:** \`${citekey}\``,
     node.docType ? `> - **Type:** ${node.docType}` : null,
@@ -1732,7 +1851,7 @@ function renderNoteCard(node, citekeys, extraTags = [], scopeIds = null) {
     (node.oaUrl || node.hcUrl) ? `> - **Full Text / OA:** ${node.oaUrl || node.hcUrl}` : null,
     node.openAlexId ? `> - **OpenAlex:** https://openalex.org/${node.openAlexId}` : null,
     `> - **Sources:** ${(node.sources || [node.source]).join(', ')}`,
-  ].filter(Boolean);
+  ].filter(l => l === '' || l);
 
   const bibtexIndented = formatBibtex(node, citekey).split('\n').map(l => `> ${l}`).join('\n');
 
@@ -1924,18 +2043,18 @@ function exportCSVs() {
   const { nodes, edges, useSelected } = getScopedExportData();
   if (nodes.length === 0) return;
   const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const nodeHeader = 'id,title,authors,year,doi,jstorUrl,docType,citationCount,depth,source,venue,tags\n';
+  const nodeHeader = 'id,title,authors,year,doi,jstorUrl,docType,citationCount,depth,source,venue,tags,notices\n';
   const nodeRows = nodes.map(n => [
     n.id, n.title, n.authors, n.year, n.doi, n.jstorUrl, n.docType, n.citationCount || 0, n.depth,
-    (n.sources || [n.source]).join(';'), n.venue, (n.tags || []).join(';')
+    (n.sources || [n.source]).join(';'), n.venue, (n.tags || []).join(';'), flagText(n)
   ].map(quote).join(',')).join('\n');
 
   const prefix = useSelected ? 'wyrm_path' : 'wyrm';
   dlBlob(`${prefix}_nodes.csv`, new Blob([nodeHeader + nodeRows], { type: 'text/csv;charset=utf-8;' }));
 
   setTimeout(() => {
-    const edgeHeader = 'source,target\n';
-    const edgeRows = edges.map(e => [e.source, e.target].map(quote).join(',')).join('\n');
+    const edgeHeader = 'source,target,reported_by\n';
+    const edgeRows = edges.map(e => [e.source.id || e.source, e.target.id || e.target, (e.via || []).join(';')].map(quote).join(',')).join('\n');
     dlBlob(`${prefix}_edges.csv`, new Blob([edgeHeader + edgeRows], { type: 'text/csv;charset=utf-8;' }));
   }, 250);
   toast(`Exported ${nodes.length} nodes & ${edges.length} edges CSVs`);
@@ -2038,9 +2157,429 @@ function dlBlob(filename, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ── SOURCE STATUS & KEYS ─────────────────────────────────
+const STATUS = new Map();
+const val = id => (document.getElementById(id)?.value || '').trim();
+
+function errText(e) {
+  const m = String(e?.message || e);
+  if (m === '429') return 'rate or budget limit (429)';
+  if (m === '401' || m === '403') return `access refused (${m}) — check key, if one is used`;
+  if (/^\d{3}$/.test(m)) return `HTTP ${m}`;
+  return 'unreachable (network or CORS)';
+}
+
+function renderStatus() {
+  const el = document.getElementById('src-status');
+  const failed = [...STATUS.values()].some(v => !v.ok);
+  el.innerHTML = [...STATUS].map(([k, v]) =>
+    `<span class="st-chip ${v.ok ? '' : 'bad'}" title="${esc(v.msg)}">${esc(k)} ${v.ok ? v.n : '✕'}</span>`).join('')
+    + (failed ? `<div class="st-note">${[...STATUS].filter(([, v]) => !v.ok).map(([k, v]) => `${esc(k)}: ${esc(v.msg)}`).join('<br>')}</div>` : '');
+}
+
+// Runs one source request; records the outcome instead of silently returning nothing.
+async function tracked(label, fn) {
+  try {
+    const out = await fn();
+    STATUS.set(label, { ok: true, n: out.length, msg: `${out.length} records` });
+    return out;
+  } catch (e) {
+    STATUS.set(label, { ok: false, n: 0, msg: errText(e) });
+    return [];
+  } finally { renderStatus(); }
+}
+
+const SETTINGS_IDS = ['oa-key', 's2-key', 'oc-token', 'proxy-url', 'zt-key', 'zt-group'];
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('wyrm_settings') || 'null');
+    if (!saved) return;
+    SETTINGS_IDS.forEach(id => { if (id in saved) document.getElementById(id).value = saved[id]; });
+    document.getElementById('remember').checked = true;
+  } catch {}
+}
+function saveSettings() {
+  try {
+    if (document.getElementById('remember').checked)
+      localStorage.setItem('wyrm_settings', JSON.stringify(Object.fromEntries(SETTINGS_IDS.map(id => [id, val(id)]))));
+    else localStorage.removeItem('wyrm_settings');
+  } catch {}
+}
+
+const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+const shortOA = id => String(id || '').replace('https://openalex.org/', '');
+
+// Batch lookup in OpenAlex by 'openalex' or 'doi'.
+async function oaBatch(field, ids) {
+  const clean = ids.filter(x => x && !/[|,]/.test(x));
+  const out = [];
+  for (const part of chunk(clean, 50)) {
+    const d = await jfetch(`${CFG.OA}/works?filter=${field}:${enc(part.join('|'))}&per-page=50`);
+    out.push(...(d.results || []).map(normalOA));
+  }
+  return out;
+}
+
+// ── ADDITIONAL SOURCES ───────────────────────────────────
+async function searchOL(q) {
+  const d = await jfetch(`${CFG.OL}/search.json?q=${enc(q)}&limit=8&fields=key,title,author_name,first_publish_year,publisher,subject,language`);
+  return (d.docs || []).map(b => {
+    const authorsList = (b.author_name || []).slice(0, 8);
+    return {
+      id: 'ol:' + b.key, title: stripMarkup(b.title) || '(Untitled)',
+      authorsList, authors: authorsList.join(', '),
+      year: b.first_publish_year || null, citationCount: 0,
+      source: 'openlibrary', sources: ['openlibrary'],
+      publisher: (b.publisher || [])[0] || null, docType: 'book',
+      recordUrl: `${CFG.OL}${b.key}`, tags: (b.subject || []).slice(0, 4),
+    };
+  });
+}
+
+async function searchDC(q) {
+  const d = await jfetch(`${CFG.DC}/dois?query=${enc(q)}&page%5Bsize%5D=8`);
+  return (d.data || []).map(({ attributes: a }) => {
+    const authorsList = (a.creators || []).slice(0, 8)
+      .map(c => (c.givenName || c.familyName) ? [c.givenName, c.familyName].filter(Boolean).join(' ') : c.name).filter(Boolean);
+    const doi = cleanDoi(a.doi);
+    const pub = typeof a.publisher === 'string' ? a.publisher : a.publisher?.name;
+    return {
+      id: 'dc:' + doi, doi, title: stripMarkup(a.titles?.[0]?.title) || '(Untitled)',
+      authorsList, authors: authorsList.join(', '),
+      year: Number(a.publicationYear) || null, citationCount: a.citationCount || 0,
+      source: 'datacite', sources: ['datacite'],
+      venue: pub || null, publisher: pub || null,
+      docType: (a.types?.resourceTypeGeneral || 'other').toLowerCase(),
+      recordUrl: a.url || null,
+      abstract: stripMarkup(a.descriptions?.find(x => x.descriptionType === 'Abstract')?.description) || null,
+      tags: (a.subjects || []).slice(0, 4).map(s => s.subject).filter(Boolean),
+    };
+  });
+}
+
+// OpenCitations Index: returns edges as identifier strings; DOIs are resolved via OpenAlex.
+async function openCitations(node, direction) {
+  if (!node.doi) return [];
+  const token = val('oc-token');
+  const r = await fetch(`${CFG.OC}/${direction}/doi:${encodeURI(node.doi)}`,
+    { headers: token ? { authorization: token } : {} });
+  if (!r.ok) throw new Error(r.status);
+  const rows = await r.json();
+  const field = direction === 'citations' ? 'citing' : 'cited';
+  const dois = [...new Set(rows.map(x => (String(x[field] || '').match(/(?:^|\s)doi:(\S+)/) || [])[1])
+    .filter(Boolean).map(d => d.toLowerCase()))];
+  const found = await oaBatch('doi', dois.slice(0, CFG.OC_MAX));
+  if (rows.length > found.length)
+    node.ocNote = `OpenCitations lists ${rows.length} ${direction}; ${found.length} resolved (limit ${CFG.OC_MAX}, DOI required).`;
+  return found.map(w => ({ ...w, sources: ['opencitations', 'openalex'], via: ['OpenCitations'] }));
+}
+
+const NO_CITE_DATA = ['openlibrary', 'datacite', 'hcommons', 'arxiv', 'zotero'];
+const lacksCiteData = n => !n.citationCount && (n.sources || [n.source]).every(s => NO_CITE_DATA.includes(s));
+
+// ── RETRACTION & CORRECTION NOTICES ──────────────────────
+const FLAG_TYPES = {
+  retraction: 'Retracted', withdrawal: 'Withdrawn', removal: 'Removed',
+  partial_retraction: 'Partially retracted', expression_of_concern: 'Expression of concern',
+  correction: 'Corrected', corrigendum: 'Corrected', erratum: 'Corrected',
+};
+const SEVERE = ['Retracted', 'Withdrawn', 'Removed', 'Partially retracted', 'Expression of concern'];
+const NOTICE_CACHE = new Map(); // doi -> [{label, doi}]
+
+const noticeLabels = n => {
+  const labels = (n.notices || []).map(x => x.label);
+  if (n.retracted && !labels.includes('Retracted')) labels.unshift('Retracted');
+  return [...new Set(labels)];
+};
+const isSevere = n => noticeLabels(n).some(l => SEVERE.includes(l));
+const flagText = n => noticeLabels(n).join('; ');
+const flagBadge = n => noticeLabels(n).map(l => `<span class="flag ${SEVERE.includes(l) ? 'severe' : ''}">⚠ ${l}</span>`).join('');
+
+// Crossref 'updated-by' (publisher and Retraction Watch notices).
+async function checkNotices(items) {
+  const need = [...new Set(items.map(n => n.doi).filter(d => d && !/,/.test(d) && !NOTICE_CACHE.has(d)))];
+  let failed = false;
+  for (const part of chunk(need, 20)) {
+    try {
+      const filter = part.map(d => 'doi:' + encodeURIComponent(d)).join(',');
+      const j = await jfetch(`${CFG.CR}/works?filter=${filter}&rows=${part.length}&mailto=${CFG.MAIL}`);
+      part.forEach(d => NOTICE_CACHE.set(d, []));
+      for (const w of j.message?.items || []) {
+        NOTICE_CACHE.set(cleanDoi(w.DOI), (w['updated-by'] || [])
+          .map(u => ({ label: FLAG_TYPES[String(u.type).replace(/-/g, '_').toLowerCase()], doi: cleanDoi(u.DOI) }))
+          .filter(u => u.label));
+      }
+    } catch { failed = true; }
+  }
+  items.forEach(n => { if (n.doi && NOTICE_CACHE.has(n.doi)) n.notices = NOTICE_CACHE.get(n.doi); });
+  return !failed;
+}
+
+async function annotateGraph() {
+  const ok = await checkNotices([...S.nodes.values()]);
+  if (!ok) toast('Retraction check incomplete: Crossref did not respond');
+  decorateNodes();
+  if (S.selId && S.nodes.has(S.selId)) showDetail(S.nodes.get(S.selId));
+}
+
+function decorateNodes() {
+  if (!S.g) return;
+  S.g.selectAll('.node').each(function(d) {
+    const g = d3.select(this);
+    g.select('.flag-ring').remove(); g.select('.flag-mark').remove();
+    const n = S.nodes.get(d.id) || d;
+    if (!noticeLabels(n).length) return;
+    const severe = isSevere(n);
+    g.append('circle').attr('class', 'flag-ring' + (severe ? ' severe' : '')).attr('r', getRadius(d) + 2);
+    g.append('text').attr('class', 'flag-mark').attr('dy', 4).text(severe ? '✕' : '!');
+  });
+}
+
+// ── MISSING WORKS & SIMILARITY LINKS ─────────────────────
+const refKeys = n => n.referencedOA?.length ? n.referencedOA.map(r => 'oa|' + r)
+  : (n.referencedDOIs || []).map(d => 'doi|' + d);
+
+// Fill in reference lists for nodes that arrived from sources without them.
+async function ensureReferences() {
+  const need = [...S.nodes.values()].filter(n => n.doi && !n.referencedOA?.length && !n.refsChecked);
+  if (!need.length) return;
+  const found = await oaBatch('doi', need.map(n => n.doi));
+  const byDoi = new Map(found.map(w => [w.doi, w]));
+  need.forEach(n => {
+    n.refsChecked = true;
+    const w = byDoi.get(n.doi);
+    if (w) mergeNodeData(n, w);
+  });
+  linkKnownReferences();
+}
+
+function countMissing() {
+  const haveOA = new Set(), haveDoi = new Set();
+  S.nodes.forEach(n => { if (n.openAlexId) haveOA.add(n.openAlexId); if (n.doi) haveDoi.add(n.doi); });
+  const counts = new Map();
+  S.nodes.forEach(n => new Set(refKeys(n)).forEach(k => {
+    const [type, id] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)];
+    if (type === 'oa' ? haveOA.has(id) : haveDoi.has(id)) return;
+    if (!counts.has(k)) counts.set(k, []);
+    counts.get(k).push(n.id);
+  }));
+  return [...counts].filter(([, by]) => by.length >= 2).sort((a, b) => b[1].length - a[1].length);
+}
+
+let _missing = [];
+async function findMissing() {
+  if (S.nodes.size < 2) return toast('Build a graph first');
+  showLoad('Counting works the graph cites but does not contain…');
+  try {
+    await ensureReferences();
+    const top = countMissing().slice(0, 40);
+    const ofType = t => top.filter(([k]) => k.startsWith(t + '|')).map(([k]) => k.slice(t.length + 1));
+    const works = [...await oaBatch('openalex', ofType('oa')), ...await oaBatch('doi', ofType('doi'))];
+    const map = new Map();
+    for (const [k, by] of top) {
+      const w = works.find(x => k === 'oa|' + x.openAlexId || k === 'doi|' + x.doi);
+      if (!w || findExistingNode(w)) continue;
+      const prev = map.get(w.id);
+      const citers = [...new Set([...(prev?.by || []), ...by])];
+      map.set(w.id, { work: w, by: citers });
+    }
+    _missing = [...map.values()].sort((a, b) => b.by.length - a.by.length).slice(0, 25);
+    await checkNotices(_missing.map(m => m.work));
+    const withRefs = [...S.nodes.values()].filter(n => refKeys(n).length).length;
+    renderMissing(withRefs);
+  } catch (e) {
+    toast('Missing-work scan failed: ' + errText(e));
+  } finally { hideLoad(); }
+}
+
+function renderMissing(withRefs) {
+  document.getElementById('miss-note').textContent =
+    `Reference lists available for ${withRefs} of ${S.nodes.size} works. Listed: works cited by 2 or more of them.`;
+  const list = document.getElementById('miss-list');
+  list.innerHTML = _missing.length ? _missing.map((m, i) => `
+    <div class="m-row">
+      <div class="m-n">${m.by.length}×</div>
+      <div class="m-body"><div class="r-title">${esc(m.work.title)}</div>
+        <div class="r-meta">${esc(m.work.authors)} · ${m.work.year || '?'} ${flagBadge(m.work)}</div></div>
+      <button class="r-btn add" data-m="${i}">+ Add</button>
+    </div>`).join('') : '<p class="set-hint">No work meets the threshold. Fetching more references may change this.</p>';
+  list.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const m = _missing[Number(b.dataset.m)];
+    const depth = Math.min(...m.by.map(id => S.nodes.get(id)?.depth ?? 0)) + 1;
+    const id = addNode(m.work, depth);
+    m.by.forEach(src => addEdge(src, id, 'OpenAlex'));
+    linkKnownReferences(); renderGraph(true);
+    b.disabled = true; b.textContent = '✓ Added';
+  });
+  toggleModal('missing-modal', true);
+}
+
+// Pairs sharing >=3 references, or cited together by >=2 works in the graph.
+// Overlay only: not part of S.edges, so paths and exports are unaffected.
+function similarityLinks() {
+  const nodes = [...S.nodes.values()];
+  const refs = new Map(nodes.map(n => [n.id, new Set(refKeys(n))]));
+  const citers = new Map(nodes.map(n => [n.id, new Set()]));
+  S.edges.forEach(e => citers.get(e.target)?.add(e.source));
+  const shared = (a, b) => { let c = 0; a.forEach(x => { if (b.has(x)) c++; }); return c; };
+  const out = [];
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i].id, b = nodes[j].id;
+    const coup = shared(refs.get(a), refs.get(b)), co = shared(citers.get(a), citers.get(b));
+    if (coup >= 3 || co >= 2) out.push({ a, b, coup, co, w: coup / 3 + co / 2 });
+  }
+  return out.sort((x, y) => y.w - x.w).slice(0, 60);
+}
+
+async function toggleSimilarity() {
+  S.showSim = !S.showSim;
+  document.getElementById('sim-btn').classList.toggle('active', S.showSim);
+  if (S.showSim && S.nodes.size) {
+    try { await ensureReferences(); } catch { toast('Some reference lists could not be loaded'); }
+  }
+  renderGraph(true);
+  if (S.showSim) toast(`${similarityLinks().length} shared-reference / co-citation links (dashed)`);
+}
+
+// ── ZOTERO (Web API) ─────────────────────────────────────
+const Z = { dois: new Set(), titles: new Set(), loaded: false, base: null };
+const inZotero = n => Z.loaded && ((n.doi && Z.dois.has(n.doi)) || Z.titles.has(normTitle(n.title)));
+
+async function zFetch(path, opts = {}) {
+  const key = val('zt-key');
+  if (!key) throw new Error('Enter a Zotero API key in Settings');
+  const r = await fetch(CFG.ZT + path, { ...opts, headers: { 'Zotero-API-Key': key, 'Zotero-API-Version': '3', ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(r.status === 403 ? 'Zotero refused access (403): check key permissions' : `Zotero HTTP ${r.status}`);
+  return r.json();
+}
+
+async function zAll(path, cap = 5000) {
+  const out = [];
+  for (let start = 0; start < cap; start += 100) {
+    const page = await zFetch(`${path}${path.includes('?') ? '&' : '?'}limit=100&start=${start}`);
+    out.push(...page);
+    if (page.length < 100) return out;
+  }
+  toast(`Zotero list truncated at ${cap} entries`);
+  return out;
+}
+
+const zDoi = d => cleanDoi(d.DOI || (String(d.extra || '').match(/^DOI:\s*(\S+)/im) || [])[1]);
+const zMsg = t => { document.getElementById('zt-msg').textContent = t; };
+
+async function zConnect() {
+  zMsg('Connecting…');
+  try {
+    const group = val('zt-group');
+    if (group) Z.base = `/groups/${encodeURIComponent(group)}`;
+    else Z.base = `/users/${(await zFetch('/keys/current')).userID}`;
+    const [cols, items] = [await zAll(`${Z.base}/collections`), await zAll(`${Z.base}/items/top`)];
+    Z.dois = new Set(items.map(i => zDoi(i.data)).filter(Boolean));
+    Z.titles = new Set(items.map(i => normTitle(i.data.title)).filter(Boolean));
+    Z.loaded = true;
+    document.getElementById('zt-col').innerHTML = '<option value="">(no collection)</option>' +
+      cols.map(c => `<option value="${esc(c.key)}">${esc(c.data.name)}</option>`).join('');
+    zMsg(`Connected: ${items.length} items, ${cols.length} collections. Held works are now marked.`);
+    if (_results.length) showResults(_results);
+    if (S.selId && S.nodes.has(S.selId)) showDetail(S.nodes.get(S.selId));
+  } catch (e) { Z.loaded = false; zMsg(e.message); }
+}
+
+function fromZotero(d) {
+  const authorsList = (d.creators || []).filter(c => c.creatorType === 'author' || c.creatorType === 'editor')
+    .slice(0, 8).map(c => c.name || [c.firstName, c.lastName].filter(Boolean).join(' ')).filter(Boolean);
+  return {
+    id: 'zt:' + d.key, title: stripMarkup(d.title) || '(Untitled)', doi: zDoi(d),
+    authorsList, authors: authorsList.join(', '),
+    year: Number((String(d.date || '').match(/\d{4}/) || [])[0]) || null,
+    citationCount: 0, source: 'zotero', sources: ['zotero'],
+    venue: d.publicationTitle || null, publisher: d.publisher || null,
+    docType: d.itemType, recordUrl: d.url || null, abstract: d.abstractNote || null,
+    tags: (d.tags || []).slice(0, 4).map(t => t.tag),
+  };
+}
+
+async function zImport() {
+  const col = val('zt-col');
+  if (!Z.loaded || !col) return zMsg('Connect and choose a collection first.');
+  showLoad('Importing Zotero collection…');
+  try {
+    const all = (await zAll(`${Z.base}/collections/${col}/items/top`))
+      .map(i => i.data).filter(d => d.title && d.itemType !== 'note' && d.itemType !== 'attachment');
+    const seeds = all.slice(0, 100).map(fromZotero);
+    let resolved = 0;
+    try {
+      const found = new Map((await oaBatch('doi', seeds.map(s => s.doi).filter(Boolean))).map(w => [w.doi, w]));
+      seeds.forEach(s => { const w = found.get(s.doi); if (w) { mergeNodeData(s, w); resolved++; } });
+    } catch { toast('OpenAlex unavailable: imported without citation data'); }
+    seeds.forEach(s => { const id = addNode(s, 0); if (!S.rootId) S.rootId = id; });
+    linkKnownReferences(); renderGraph(false); annotateGraph();
+    zMsg(`Imported ${seeds.length} of ${all.length} items; ${resolved} matched in OpenAlex by DOI.`);
+    toggleModal('zotero-modal', false);
+    setTimeout(fitGraph, 1500);
+  } catch (e) { zMsg(e.message); } finally { hideLoad(); }
+}
+
+function toZotero(n, collection, extraTags) {
+  const t = (n.docType || '').toLowerCase();
+  const itemType = /chapter|section/.test(t) ? 'bookSection' : /book|monograph/.test(t) ? 'book'
+    : /preprint|posted-content/.test(t) ? 'preprint' : /dataset/.test(t) ? 'dataset'
+    : /dissertation|thesis/.test(t) ? 'thesis' : /article|journal|review/.test(t) ? 'journalArticle' : 'document';
+  const item = {
+    itemType, title: n.title,
+    creators: (n.authorsList || []).map(name => {
+      const parts = name.trim().split(/\s+/);
+      return parts.length > 1 ? { creatorType: 'author', firstName: parts.slice(0, -1).join(' '), lastName: parts.at(-1) }
+        : { creatorType: 'author', name };
+    }),
+    date: n.pubDate || (n.year ? String(n.year) : ''),
+    url: n.recordUrl || n.oaUrl || n.hcUrl || n.jstorUrl || '',
+    abstractNote: n.abstract || '',
+    tags: [...new Set([...(n.tags || []), ...extraTags])].map(tag => ({ tag })),
+    collections: collection ? [collection] : [],
+  };
+  const extra = [];
+  if (n.doi) {
+    if (['journalArticle', 'preprint', 'dataset'].includes(itemType)) item.DOI = n.doi;
+    else extra.push(`DOI: ${n.doi}`);
+  }
+  if (noticeLabels(n).length) extra.push(`Notice: ${flagText(n)}`);
+  if (extra.length) item.extra = extra.join('\n');
+  if (itemType === 'journalArticle') Object.assign(item, { publicationTitle: n.venue || '', volume: n.volume || '', issue: n.issue || '', pages: n.pages || '' });
+  return item;
+}
+
+async function zExport() {
+  if (!Z.loaded) return zMsg('Connect first.');
+  const useSel = S.exportSet.size > 0;
+  const nodes = useSel ? [...S.exportSet].map(id => S.nodes.get(id)).filter(Boolean) : [...S.nodes.values()];
+  const fresh = nodes.filter(n => !inZotero(n));
+  if (!fresh.length) return zMsg('Nothing new to send: all are already in the library.');
+  const col = val('zt-col');
+  if (!confirm(`Create ${fresh.length} items in your Zotero library${col ? ' (chosen collection)' : ''}?`)) return;
+  zMsg('Sending…');
+  let done = 0, failed = 0, firstErr = '';
+  try {
+    for (const part of chunk(fresh, 50)) {
+      const res = await zFetch(`${Z.base}/items`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(part.map(n => toZotero(n, col, getExtraTags()))),
+      });
+      Object.keys(res.success || {}).forEach(i => {
+        const n = part[Number(i)];
+        if (n.doi) Z.dois.add(n.doi);
+        Z.titles.add(normTitle(n.title)); done++;
+      });
+      const bad = Object.values(res.failed || {});
+      failed += bad.length; firstErr = firstErr || bad[0]?.message || '';
+    }
+    zMsg(`Created ${done} items; skipped ${nodes.length - fresh.length} already held; ${failed} failed.${firstErr ? ' First error: ' + firstErr : ''}`);
+  } catch (e) { zMsg(`${e.message} (${done} items created before the error)`); }
+}
+
 // ── UTILS & INIT ─────────────────────────────────────────
 
-function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function enc(s) { return encodeURIComponent(s); }
 function showLoad(msg) { document.getElementById('ltxt').textContent = msg; document.getElementById('loading').classList.add('on'); }
 function hideLoad() { document.getElementById('loading').classList.remove('on'); }
@@ -2063,6 +2602,14 @@ function updateStats() {
 
 function init() {
   initTheme();
+  loadSettings();
+  [...SETTINGS_IDS, 'remember'].forEach(id => document.getElementById(id).addEventListener('change', saveSettings));
+  document.getElementById('miss-btn').onclick = findMissing;
+  document.getElementById('sim-btn').onclick = toggleSimilarity;
+  document.getElementById('zt-btn').onclick = () => toggleModal('zotero-modal');
+  document.getElementById('zt-connect').onclick = zConnect;
+  document.getElementById('zt-import').onclick = zImport;
+  document.getElementById('zt-export').onclick = zExport;
 
   S.svg = d3.select('#gsvg');
   S.zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', e => S.g.attr('transform', e.transform));
